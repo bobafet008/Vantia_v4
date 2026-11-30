@@ -89,10 +89,17 @@ class Postulacion
         $sql = 'SELECT p.*, e.titulo AS empleo_titulo, e.categoria, e.tipo AS empleo_tipo,
                        e.salario, e.ubicacion, emp.id AS empresa_id, emp.nombre AS empresa_nombre,
                        emp.nit AS empresa_nit, emp.roe AS empresa_roe, emp.tipo_cuenta AS empresa_tipo_cuenta,
-                       emp.representante AS empresa_representante, emp.verificada AS empresa_verificada
+                       emp.representante AS empresa_representante, emp.verificada AS empresa_verificada,
+                       cal.promedio AS calificacion_promedio,
+                       cal.total AS calificacion_total
                 FROM postulaciones p
                 INNER JOIN empleos e ON e.id = p.empleo_id
                 INNER JOIN empresas emp ON emp.id = e.empresa_id
+                LEFT JOIN (
+                    SELECT empresa_id, ROUND(AVG(puntuacion), 1) AS promedio, COUNT(*) AS total
+                    FROM calificaciones
+                    GROUP BY empresa_id
+                ) cal ON cal.empresa_id = emp.id
                 WHERE p.candidato_id = :candidato_id
                   AND p.candidato_tipo = :candidato_tipo
                 ORDER BY p.fecha_postulacion DESC';

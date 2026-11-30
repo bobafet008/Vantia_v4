@@ -16,7 +16,7 @@ return [
     'cambiar_estado_postulacion' => ['HomeController', 'cambiarEstadoPostulacion'],
     'panel_admin' => ['HomeController', 'panelAdmin'],
     'panel_registros' => ['HomeController', 'panelRegistros'],
-    'panel_reportes' => ['HomeController', 'panelRegistros'],
+    'panel_reportes' => ['HomeController', 'panelReportes'],
     'pdf_reporte_diario' => ['HomeController', 'pdfReporteDiario'],
     'toggle_verificar_empresa' => ['HomeController', 'toggleVerificarEmpresa'],
     'eliminar_empresa' => ['HomeController', 'eliminarEmpresa'],

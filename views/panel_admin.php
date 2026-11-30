@@ -9,7 +9,10 @@
     <div style="margin-top:1rem; display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
       <a href="index.php?pagina=trabajos" class="boton boton-sm" style="background:#e2f5e8; color:#1f7a46;">Bolsa pública de empleos</a>
       <a href="index.php?pagina=panel_registros" class="boton boton-sm" style="background:#1e40af; color:#ffffff; font-weight:700; box-shadow:0 2px 4px rgba(30,64,175,0.25);">
-        Ir a Panel de Registros (Registros, Baneos, Auditoría)
+        Ir a Registros de Usuarios (Registros, Baneos, Auditoría)
+      </a>
+      <a href="index.php?pagina=panel_reportes" class="boton boton-sm" style="background:#0f172a; color:#ffffff; font-weight:700; box-shadow:0 2px 4px rgba(15,23,42,0.2);">
+        Ir a Registro de Reportes
       </a>
     </div>
   </div>
@@ -69,7 +72,6 @@
       <table class="tabla-panel">
         <thead>
           <tr>
-            <th>ID</th>
             <th>Empresa / Razón Social</th>
             <th>Correo</th>
             <th>Teléfono</th>
@@ -81,13 +83,12 @@
         <tbody>
           <?php if (empty($empresas)): ?>
             <tr>
-              <td colspan="7" style="text-align:center; padding:1.5rem; color:var(--gris);">No hay empresas registradas actualmente.</td>
+              <td colspan="6" style="text-align:center; padding:1.5rem; color:var(--gris);">No hay empresas registradas actualmente.</td>
             </tr>
           <?php else: ?>
             <?php foreach ($empresas as $emp): ?>
               <?php if (($emp['tipo_cuenta'] ?? 'empresa') === 'emprendimiento') continue; ?>
               <tr>
-                <td>#<?= (int) $emp['id'] ?></td>
                 <td>
                   <strong><?= e($emp['nombre']) ?></strong>
                   <?php if (!empty($emp['representante'])): ?>
@@ -189,7 +190,6 @@
       <table class="tabla-panel">
         <thead>
           <tr>
-            <th>ID</th>
             <th>Emprendimiento</th>
             <th>Rubro</th>
             <th>Correo</th>
@@ -202,12 +202,11 @@
         <tbody>
           <?php if (empty($emprendimientos)): ?>
             <tr>
-              <td colspan="8" style="text-align:center; padding:1.5rem; color:var(--gris);">No hay emprendimientos registrados actualmente.</td>
+              <td colspan="7" style="text-align:center; padding:1.5rem; color:var(--gris);">No hay emprendimientos registrados actualmente.</td>
             </tr>
           <?php else: ?>
             <?php foreach ($emprendimientos as $emp): ?>
               <tr>
-                <td>#<?= (int) $emp['id'] ?></td>
                 <td>
                   <strong><?= e($emp['nombre']) ?></strong>
                   <?php if (!empty($emp['representante'])): ?>
@@ -314,8 +313,8 @@
       <table class="tabla-panel">
         <thead>
           <tr>
-            <th>ID</th>
             <th>Nombre del Joven</th>
+            <th>Apellidos</th>
             <th>Correo</th>
             <th>Teléfono</th>
             <th>Nacimiento / Edad</th>
@@ -332,7 +331,6 @@
           <?php else: ?>
             <?php foreach ($usuariosMen as $umen): ?>
               <tr>
-                <td>#<?= (int) $umen['id'] ?></td>
                 <td>
                   <strong><?= e($umen['nombre']) ?></strong>
                   <span class="badge-menor" style="margin-left:6px; font-size:11px;">Menor de edad</span>
@@ -344,6 +342,8 @@
                     </div>
                   <?php endif; ?>
                 </td>
+                <?php $apellidosMen = trim(($umen['ap_paterno'] ?? '') . ' ' . ($umen['ap_materno'] ?? '')); ?>
+                <td><?= $apellidosMen !== '' ? e($apellidosMen) : '<span class="texto-suave">-</span>' ?></td>
                 <td>
                   <a href="mailto:<?= e($umen['correo']) ?>" class="enlace-contacto"><?= e($umen['correo']) ?></a>
                 </td>
@@ -425,7 +425,6 @@
       <table class="tabla-panel">
         <thead>
           <tr>
-            <th>ID</th>
             <th>Tutor Legal</th>
             <th>C.I. Tutor</th>
             <th>Parentesco</th>
@@ -439,12 +438,11 @@
         <tbody>
           <?php if (empty($tutores)): ?>
             <tr>
-              <td colspan="9" style="text-align:center; padding:1.5rem; color:var(--gris);">No hay tutores registrados actualmente.</td>
+              <td colspan="8" style="text-align:center; padding:1.5rem; color:var(--gris);">No hay tutores registrados actualmente.</td>
             </tr>
           <?php else: ?>
             <?php foreach ($tutores as $tut): ?>
               <tr>
-                <td>#<?= (int) $tut['id'] ?></td>
                 <td>
                   <strong><?= e($tut['nombre']) ?></strong>
                   <div style="font-size:11px; color:#1d4ed8; margin-top:2px;">Tutor legal activo</div>
@@ -474,9 +472,6 @@
                 <td>
                   <div style="font-weight:600; color:#0f172a;">
                     <?= e($tut['menor_nombre']) ?>
-                  </div>
-                  <div style="font-size:11px; color:var(--gris);">
-                    ID Joven: <code>#<?= (int) $tut['usuario_men_id'] ?></code>
                   </div>
                 </td>
                 <td>
@@ -520,8 +515,8 @@
       <table class="tabla-panel">
         <thead>
           <tr>
-            <th>ID</th>
-            <th>Nombre Completo</th>
+            <th>Nombre</th>
+            <th>Apellidos</th>
             <th>Tipo</th>
             <th>Correo</th>
             <th>Teléfono</th>
@@ -538,7 +533,6 @@
           <?php else: ?>
             <?php foreach ($usuariosMay as $umay): ?>
               <tr>
-                <td>#<?= (int) $umay['id'] ?></td>
                 <td>
                   <strong><?= e($umay['nombre']) ?></strong>
                   <?php if (!empty($umay['cv_path'])): ?>
@@ -549,6 +543,8 @@
                     </div>
                   <?php endif; ?>
                 </td>
+                <?php $apellidosMay = trim(($umay['ap_paterno'] ?? '') . ' ' . ($umay['ap_materno'] ?? '')); ?>
+                <td><?= $apellidosMay !== '' ? e($apellidosMay) : '<span class="texto-suave">-</span>' ?></td>
                 <td>
                   <span class="tipo-badge <?= e($umay['tipo']) ?>">
                     <?= ucfirst(e($umay['tipo'])) ?>
@@ -633,7 +629,6 @@
       <table>
         <thead>
           <tr>
-            <th>ID</th>
             <th>Nombre</th>
             <th>Correo Electrónico</th>
             <th>Teléfono</th>
@@ -644,11 +639,10 @@
         </thead>
         <tbody>
           <?php if (empty($administradores)): ?>
-            <tr><td colspan="7" class="tabla-vacia">No hay administradores adicionales registrados.</td></tr>
+            <tr><td colspan="6" class="tabla-vacia">No hay administradores adicionales registrados.</td></tr>
           <?php else: ?>
             <?php foreach ($administradores as $adm): ?>
               <tr>
-                <td>#<?= (int) $adm['id'] ?></td>
                 <td><strong><?= e($adm['nombre']) ?></strong></td>
                 <td><?= e($adm['correo']) ?></td>
                 <td><?= e($adm['telefono'] ?: 'No registrado') ?></td>
@@ -687,7 +681,7 @@
       <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
         <a href="index.php?pagina=panel_registros" class="boton boton-sm boton-primario" style="display:inline-flex; align-items:center; gap:6px;">
           <svg style="width:14px; height:14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-          Abrir en Panel de Registros
+          Abrir en Registros de Usuarios
         </a>
         <span style="display:inline-flex; align-items:center; gap:6px; font-size:13px; background:#eff6ff; color:#1e40af; font-weight:700; padding:8px 14px; border-radius:9999px; border:1px solid #bfdbfe;">
           <svg style="width:14px; height:14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
@@ -1003,7 +997,7 @@
                   </td>
                   <td>
                     <strong><?= e($cb['nombre']) ?></strong>
-                    <div style="font-size:11px; color:#64748b;">ID: #<?= (int) $cb['id'] ?> · Tabla: <code><?= e($cb['tabla']) ?></code></div>
+                    <div style="font-size:11px; color:#64748b;">Tabla: <code><?= e($cb['tabla']) ?></code></div>
                   </td>
                   <td>
                     <div><a href="mailto:<?= e($cb['correo']) ?>" class="enlace-contacto"><?= e($cb['correo']) ?></a></div>
@@ -1190,9 +1184,6 @@
                   <td>#<?= (int) $rd['id'] ?></td>
                   <td>
                     <strong><?= e($rd['admin_nombre'] ?? 'Administrador') ?></strong>
-                    <?php if (!empty($rd['admin_id'])): ?>
-                      <div style="font-size:11px; color:#64748b;">ID Admin: #<?= (int) $rd['admin_id'] ?></div>
-                    <?php endif; ?>
                   </td>
                   <td>
                     <span class="badge-evento badge-evento-desbaneo"><?= e($rd['titulo']) ?></span>
@@ -1246,7 +1237,6 @@
         <table class="tabla-panel" id="tablaNuevosUsuarios">
           <thead>
             <tr>
-              <th>ID</th>
               <th>Rol / Tipo de Cuenta</th>
               <th>Nombre Completo / Razón Social</th>
               <th>Correo Electrónico</th>
@@ -1258,7 +1248,7 @@
           <tbody>
             <?php if (empty($nuevosUsuarios)): ?>
               <tr>
-                <td colspan="7" style="text-align:center; padding:2.5rem; color:#64748b;">No hay nuevos usuarios registrados recientemente.</td>
+                <td colspan="6" style="text-align:center; padding:2.5rem; color:#64748b;">No hay nuevos usuarios registrados recientemente.</td>
               </tr>
             <?php else: ?>
               <?php 
@@ -1269,7 +1259,7 @@
                     $fechaGrupoNuevo = $dia;
               ?>
                 <tr class="fila-separador-fecha" data-fecha="<?= e($dia) ?>">
-                  <td colspan="7" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:9px 16px;">
+                  <td colspan="6" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:9px 16px;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                       <span style="font-weight:800; font-size:13px; color:#1e40af;">
                         <?= formatoFechaGrupo($dia) ?>
@@ -1292,7 +1282,6 @@
                 </tr>
               <?php endif; ?>
                 <tr class="fila-dato-fecha" data-fecha="<?= e($dia) ?>">
-                  <td>#<?= (int) $nu['id'] ?></td>
                   <td>
                     <?php if ($nu['rol'] === 'menor'): ?>
                       <span class="badge-menor" style="background:#e0e7ff; color:#3730a3; font-weight:700;">Menor (16-17)</span>

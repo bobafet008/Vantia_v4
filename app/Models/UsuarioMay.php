@@ -6,14 +6,31 @@ class UsuarioMay
     public function __construct($conexion)
     {
         $this->conexion = $conexion;
+        $this->asegurarColumnas();
+    }
+
+    private function asegurarColumnas()
+    {
+        try {
+            $colPat = $this->conexion->query("SHOW COLUMNS FROM usuarios_may LIKE 'ap_paterno'")->fetch();
+            if (!$colPat) {
+                $this->conexion->exec("ALTER TABLE usuarios_may ADD COLUMN ap_paterno VARCHAR(60) NOT NULL DEFAULT '' AFTER nombre");
+            }
+            $colMat = $this->conexion->query("SHOW COLUMNS FROM usuarios_may LIKE 'ap_materno'")->fetch();
+            if (!$colMat) {
+                $this->conexion->exec("ALTER TABLE usuarios_may ADD COLUMN ap_materno VARCHAR(60) NOT NULL DEFAULT '' AFTER ap_paterno");
+            }
+        } catch (Exception $e) {
+        }
     }
 
     public function crear($datos)
     {
+        $this->asegurarColumnas();
         $sql = 'INSERT INTO usuarios_may (
-                    nombre, correo, contrasena, tipo, telefono, fecha_nacimiento, cv_path
+                    nombre, ap_paterno, ap_materno, correo, contrasena, tipo, telefono, fecha_nacimiento, cv_path
                 ) VALUES (
-                    :nombre, :correo, :contrasena, :tipo, :telefono, :fecha_nacimiento, :cv_path
+                    :nombre, :ap_paterno, :ap_materno, :correo, :contrasena, :tipo, :telefono, :fecha_nacimiento, :cv_path
                 )';
         $consulta = $this->conexion->prepare($sql);
         return $consulta->execute($datos);

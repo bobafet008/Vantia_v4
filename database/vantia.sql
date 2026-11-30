@@ -6,7 +6,9 @@ USE BS_VANTIA;
 
 CREATE TABLE IF NOT EXISTS usuarios_men (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    nombre VARCHAR(30) NOT NULL,
+    nombre VARCHAR(60) NOT NULL,
+    ap_paterno VARCHAR(60) NOT NULL DEFAULT '',
+    ap_materno VARCHAR(60) NOT NULL DEFAULT '',
     correo VARCHAR(50) NOT NULL UNIQUE,
     contrasena VARCHAR(60) NOT NULL,
     telefono BIGINT DEFAULT NULL,
@@ -38,7 +40,9 @@ CREATE TABLE IF NOT EXISTS tutores (
 
 CREATE TABLE IF NOT EXISTS usuarios_may (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    nombre VARCHAR(30) NOT NULL,
+    nombre VARCHAR(60) NOT NULL,
+    ap_paterno VARCHAR(60) NOT NULL DEFAULT '',
+    ap_materno VARCHAR(60) NOT NULL DEFAULT '',
     correo VARCHAR(50) NOT NULL UNIQUE,
     contrasena VARCHAR(60) NOT NULL,
     tipo ENUM('empleado', 'admin') NOT NULL DEFAULT 'empleado',

@@ -46,8 +46,26 @@ $roeActual = $form['roe_actual'] ?? $form['roe'] ?? 'uploads/roe/roe_default.png
     <form action="index.php?pagina=guardar_usuario" method="post" id="formRegistro" enctype="multipart/form-data">
       <input type="hidden" name="tipo" value="<?= e($tipo) ?>">
 
-      <label for="nombre">Nombre <?= $tipo === 'empresa' ? 'de la empresa' : ($tipo === 'emprendimiento' ? 'del emprendimiento' : 'completo') ?> *</label>
-      <input id="nombre" name="nombre" type="text" required maxlength="120" value="<?= e($form['nombre'] ?? '') ?>" placeholder="<?= $tipo === 'empresa' ? 'Ej. Soluciones Digitales SRL' : ($tipo === 'emprendimiento' ? 'Ej. Dulce Cafe o Taller Creativo' : 'Ej. Juan Perez') ?>">
+      <?php if ($tipo === 'empleado'): ?>
+        <label for="nombre">Nombre(s) *</label>
+        <input id="nombre" name="nombre" type="text" required maxlength="60" value="<?= e($form['nombre'] ?? '') ?>" placeholder="Ej. Juan">
+
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:12px; margin-top:8px; margin-bottom:12px;">
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px;">
+            <div>
+              <label for="apellido_paterno" style="margin-top:0;">Apellido paterno *</label>
+              <input id="apellido_paterno" name="apellido_paterno" type="text" required maxlength="60" value="<?= e($form['apellido_paterno'] ?? '') ?>" placeholder="Ej. Pérez" style="margin-bottom:0;">
+            </div>
+            <div>
+              <label for="apellido_materno" style="margin-top:0;">Apellido materno</label>
+              <input id="apellido_materno" name="apellido_materno" type="text" maxlength="60" value="<?= e($form['apellido_materno'] ?? '') ?>" placeholder="Ej. Gómez" style="margin-bottom:0;">
+            </div>
+          </div>
+        </div>
+      <?php else: ?>
+        <label for="nombre">Nombre <?= $tipo === 'empresa' ? 'de la empresa' : 'del emprendimiento' ?> *</label>
+        <input id="nombre" name="nombre" type="text" required maxlength="120" value="<?= e($form['nombre'] ?? '') ?>" placeholder="<?= $tipo === 'empresa' ? 'Ej. Soluciones Digitales SRL' : 'Ej. Dulce Cafe o Taller Creativo' ?>">
+      <?php endif; ?>
 
       <label for="correo">Correo electronico *</label>
       <input id="correo" name="correo" type="email" required maxlength="150" value="<?= e($form['correo'] ?? '') ?>" placeholder="ejemplo@correo.com">

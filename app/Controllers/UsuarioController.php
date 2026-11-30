@@ -35,6 +35,8 @@ class UsuarioController
 
         $tipo = $_POST['tipo'] ?? '';
         $nombre = trim($_POST['nombre'] ?? '');
+        $apellidoPaterno = trim($_POST['apellido_paterno'] ?? '');
+        $apellidoMaterno = trim($_POST['apellido_materno'] ?? '');
         $correo = trim($_POST['correo'] ?? '');
         $contrasena = $_POST['contrasena'] ?? '';
         $confirmarContrasena = $_POST['confirmar_contrasena'] ?? '';
@@ -45,6 +47,8 @@ class UsuarioController
             $error = 'Selecciona un tipo de cuenta válido.';
         } elseif ($nombre === '') {
             $error = 'Por favor completa el nombre de usuario u organización.';
+        } elseif ($tipo === 'empleado' && $apellidoPaterno === '') {
+            $error = 'Por favor ingresa tu apellido paterno.';
         } elseif ($correo === '' || strpos($correo, '@') === false || !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
             $error = 'El correo electrónico debe contener un símbolo @ y tener un formato válido (ejemplo: usuario@correo.com).';
         } elseif ($telefono === '') {
@@ -188,7 +192,8 @@ class UsuarioController
                     ];
                 }
             } else {
-                
+                $nombreCompleto = preg_replace('/\s+/', ' ', trim($nombre . ' ' . $apellidoPaterno . ' ' . $apellidoMaterno));
+
                 $fechaNacimiento = $_POST['fecha_nacimiento'] ?? '';
                 if ($fechaNacimiento === '') {
                     $error = 'Ingresa tu fecha de nacimiento.';
@@ -218,6 +223,8 @@ class UsuarioController
                             } else {
                                 $datosMenor = [
                                     'nombre' => $nombre,
+                                    'ap_paterno' => $apellidoPaterno,
+                                    'ap_materno' => $apellidoMaterno,
                                     'correo' => $correo,
                                     'contrasena' => $hashContrasena,
                                     'telefono' => $telefono ?: null,
@@ -237,6 +244,8 @@ class UsuarioController
                             
                             $datosMayor = [
                                 'nombre' => $nombre,
+                                'ap_paterno' => $apellidoPaterno,
+                                'ap_materno' => $apellidoMaterno,
                                 'correo' => $correo,
                                 'contrasena' => $hashContrasena,
                                 'tipo' => 'empleado',
@@ -382,7 +391,7 @@ class UsuarioController
                             null,
                             'nuevo_usuario',
                             'Nuevo Joven Menor Registrado',
-                            'Joven menor (16-17) registrado: ' . $nombre . ' con tutor ' . $tutorNombre,
+                            'Joven menor (16-17) registrado: ' . $nombreCompleto . ' con tutor ' . $tutorNombre,
                             $correo,
                             null,
                             ['usuario_men_id' => $nuevoId]
@@ -423,7 +432,7 @@ class UsuarioController
                             null,
                             'nuevo_usuario',
                             'Nuevo Candidato Mayor Registrado',
-                            'Candidato mayor de edad registrado: ' . $nombre,
+                            'Candidato mayor de edad registrado: ' . $nombreCompleto,
                             $correo,
                             null,
                             ['usuario_may_id' => $nuevoId]
@@ -439,7 +448,7 @@ class UsuarioController
                     $_SESSION['tabla_usuario'] = 'usuarios_may';
                 enviarCorreoRegistro([
                         'rol'      => $tipo,
-                        'nombre'   => $nombre,
+                        'nombre'   => $nombreCompleto,
                         'correo'   => $correo,
                         'telefono' => $telefono,
                         'roe'      => $roe ?? '',

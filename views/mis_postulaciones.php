@@ -68,7 +68,19 @@ if (!empty($postulaciones)) {
             </div>
 
             <h2><?= e($post['empleo_titulo']) ?></h2>
-            <p class="empresa-nombre">Empresa: <strong><?= e($post['empresa_nombre']) ?></strong></p>
+            <p class="empresa-nombre" style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+              <span>Empresa: <strong><?= e($post['empresa_nombre']) ?></strong></span>
+              <?php if (!empty($post['calificacion_total']) && (int)$post['calificacion_total'] > 0): ?>
+                <span class="badge-calificacion" title="Calificación promedio de la empresa: <?= number_format((float)$post['calificacion_promedio'], 1) ?> de 5 (<?= (int)$post['calificacion_total'] ?> evaluación<?= (int)$post['calificacion_total'] > 1 ? 'es' : '' ?>)" style="display:inline-flex; align-items:center; gap:4px; background:#fef3c7; color:#92400e; border:1px solid #fcd34d; font-size:0.78rem; font-weight:700; padding:2px 8px; border-radius:12px;">
+                  <?= number_format((float)$post['calificacion_promedio'], 1) ?> / 5
+                  <span style="font-size:0.7rem; color:#b45309; font-weight:500;">(<?= (int)$post['calificacion_total'] ?>)</span>
+                </span>
+              <?php else: ?>
+                <span class="badge-calificacion-vacio" title="Esta empresa aún no cuenta con calificaciones registradas" style="display:inline-flex; align-items:center; gap:3px; background:#f1f5f9; color:#64748b; border:1px solid #e2e8f0; font-size:0.72rem; font-weight:600; padding:2px 7px; border-radius:12px;">
+                  Sin calificar
+                </span>
+              <?php endif; ?>
+            </p>
 
             <?php if (!empty($post['empresa_roe'])): ?>
               <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px 14px; margin:12px 0; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">

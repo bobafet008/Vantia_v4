@@ -42,7 +42,19 @@
 
           <h2><?= e($empleo['titulo']) ?></h2>
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-            <p class="empresa-nombre" style="margin:0;"><strong><?= e($empleo['empresa']) ?></strong></p>
+            <p class="empresa-nombre" style="margin:0; display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px;">
+              <strong><?= e($empleo['empresa']) ?></strong>
+              <?php if (!empty($empleo['calificacion_total']) && (int)$empleo['calificacion_total'] > 0): ?>
+                <span class="badge-calificacion" title="Calificación promedio de la empresa: <?= number_format((float)$empleo['calificacion_promedio'], 1) ?> de 5 (<?= (int)$empleo['calificacion_total'] ?> evaluación<?= (int)$empleo['calificacion_total'] > 1 ? 'es' : '' ?>)" style="display:inline-flex; align-items:center; gap:4px; background:#fef3c7; color:#92400e; border:1px solid #fcd34d; font-size:0.78rem; font-weight:700; padding:2px 8px; border-radius:12px;">
+                  <?= number_format((float)$empleo['calificacion_promedio'], 1) ?> / 5
+                  <span style="font-size:0.7rem; color:#b45309; font-weight:500;">(<?= (int)$empleo['calificacion_total'] ?>)</span>
+                </span>
+              <?php else: ?>
+                <span class="badge-calificacion-vacio" title="Esta empresa aún no cuenta con calificaciones registradas" style="display:inline-flex; align-items:center; gap:3px; background:#f1f5f9; color:#64748b; border:1px solid #e2e8f0; font-size:0.72rem; font-weight:600; padding:2px 7px; border-radius:12px;">
+                  Sin calificar
+                </span>
+              <?php endif; ?>
+            </p>
             <?php if (!empty($empleo['roe'])): ?>
               <div style="display:inline-flex; align-items:center; gap:8px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:3px 8px;">
                 <a href="<?= e(rutaArchivo($empleo['roe'])) ?>" target="_blank" title="<?= (($empleo['tipo_cuenta'] ?? '') === 'emprendimiento') ? 'Ver foto del puesto' : 'Ver Certificado / Código QR ROE' ?>">

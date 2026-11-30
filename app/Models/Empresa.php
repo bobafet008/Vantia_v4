@@ -101,7 +101,7 @@ class Empresa
 
     public function obtenerTodas()
     {
-        $sql = 'SELECT * FROM empresas ORDER BY creada_en DESC';
+        $sql = "SELECT * FROM empresas WHERE tipo_cuenta != 'emprendimiento' ORDER BY creada_en DESC";
         return $this->conexion->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -121,6 +121,6 @@ class Empresa
 
     public function contar()
     {
-        return (int) $this->conexion->query('SELECT COUNT(*) FROM empresas')->fetchColumn();
+        return (int) $this->conexion->query("SELECT COUNT(*) FROM empresas WHERE tipo_cuenta != 'emprendimiento'")->fetchColumn();
     }
 }

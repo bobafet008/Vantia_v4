@@ -22,9 +22,16 @@ class HomeController
         require_once __DIR__ . '/../Models/Postulacion.php';
 
         $empleos = $conexion->query(
-            "SELECT e.*, emp.nombre AS empresa, emp.tipo_cuenta, emp.nit, emp.roe, emp.verificada
+            "SELECT e.*, emp.nombre AS empresa, emp.tipo_cuenta, emp.nit, emp.roe, emp.verificada,
+                    cal.promedio AS calificacion_promedio,
+                    cal.total AS calificacion_total
              FROM empleos e
              INNER JOIN empresas emp ON emp.id = e.empresa_id
+             LEFT JOIN (
+                 SELECT empresa_id, ROUND(AVG(puntuacion), 1) AS promedio, COUNT(*) AS total
+                 FROM calificaciones
+                 GROUP BY empresa_id
+             ) cal ON cal.empresa_id = emp.id
              WHERE e.activo = 1
              ORDER BY e.creado_en DESC"
         )->fetchAll();
@@ -510,7 +517,7 @@ class HomeController
     public function panelRegistros()
     {
         if (empty($_SESSION['usuario_id']) || ($_SESSION['tipo'] ?? '') !== 'admin') {
-            accesoDenegado('Este panel es de uso exclusivo para Administradores de la plataforma Vantia. Tu cuenta actual no cuenta con privilegios administrativos.', 'Panel de Registros');
+            accesoDenegado('Este panel es de uso exclusivo para Administradores de la plataforma Vantia. Tu cuenta actual no cuenta con privilegios administrativos.', 'Registros de Usuarios');
         }
 
         require __DIR__ . '/../../config/database.php';
@@ -620,6 +627,86 @@ class HomeController
             'totalPostulaciones' => $totalPostulaciones,
             'exito' => $_SESSION['admin_exito'] ?? '',
             'error' => $_SESSION['admin_error'] ?? '',
+        ]);
+        unset($_SESSION['admin_exito'], $_SESSION['admin_error']);
+    }
+
+    public function panelReportes()
+    {
+        if (empty($_SESSION['usuario_id']) || ($_SESSION['tipo'] ?? '') !== 'admin') {
+            accesoDenegado('Este panel es de uso exclusivo para Administradores de la plataforma Vantia. Tu cuenta actual no cuenta con privilegios administrativos.', 'Registro de Reportes');
+        }
+
+        require __DIR__ . '/../../config/database.php';
+        require_once __DIR__ . '/../Models/UsuarioMay.php';
+        require_once __DIR__ . '/../Models/UsuarioMen.php';
+        require_once __DIR__ . '/../Models/Empresa.php';
+        require_once __DIR__ . '/../Models/Emprendimiento.php';
+        require_once __DIR__ . '/../Models/Tutor.php';
+        require_once __DIR__ . '/../Models/RegistroAdmin.php';
+        require_once __DIR__ . '/../Models/MensajeSoporte.php';
+
+        $modeloMay = new UsuarioMay($conexion);
+        $modeloMen = new UsuarioMen($conexion);
+        $modeloEmpresa = new Empresa($conexion);
+        $modeloEmprendimiento = new Emprendimiento($conexion);
+        $modeloTutor = new Tutor($conexion);
+        $modeloRegistro = new RegistroAdmin($conexion);
+        $modeloSoporte = new MensajeSoporte($conexion);
+
+        $totalEmpresas = $modeloEmpresa->contar();
+        $totalEmprendimientos = $modeloEmprendimiento->contar();
+        $totalMenores = $modeloMen->contar();
+        $totalTutores = $modeloTutor->contar();
+        $totalMayores = $modeloMay->contarCandidatos();
+        $totalUsuariosGlobal = $totalMenores + $totalMayores + $totalEmpresas + $totalEmprendimientos;
+        $totalEmpleos = (int) $conexion->query('SELECT COUNT(*) FROM empleos')->fetchColumn();
+        $totalPostulaciones = (int) $conexion->query('SELECT COUNT(*) FROM postulaciones')->fetchColumn();
+
+        $totalBaneosActivos = (int) $conexion->query("
+            SELECT (
+                (SELECT COUNT(*) FROM usuarios_men WHERE baneado = 1) +
+                (SELECT COUNT(*) FROM usuarios_may WHERE baneado = 1) +
+                (SELECT COUNT(*) FROM empresas WHERE baneado = 1 AND tipo_cuenta != 'emprendimiento') +
+                (SELECT COUNT(*) FROM emprendimientos WHERE baneado = 1)
+            )
+        ")->fetchColumn();
+
+        $nuevosUltimos7Dias = (int) $conexion->query("
+            SELECT (
+                (SELECT COUNT(*) FROM usuarios_men WHERE fecha_registro >= DATE_SUB(NOW(), INTERVAL 7 DAY)) +
+                (SELECT COUNT(*) FROM usuarios_may WHERE fecha_registro >= DATE_SUB(NOW(), INTERVAL 7 DAY)) +
+                (SELECT COUNT(*) FROM empresas WHERE creada_en >= DATE_SUB(NOW(), INTERVAL 7 DAY)) +
+                (SELECT COUNT(*) FROM emprendimientos WHERE creado_en >= DATE_SUB(NOW(), INTERVAL 7 DAY))
+            )
+        ")->fetchColumn();
+
+        $empresasVerificadas = (int) $conexion->query("SELECT COUNT(*) FROM empresas WHERE verificada = 1 AND tipo_cuenta != 'emprendimiento'")->fetchColumn();
+        $emprendimientosVerificados = (int) $conexion->query('SELECT COUNT(*) FROM emprendimientos WHERE verificado = 1')->fetchColumn();
+        $totalRegistrosEventos = (int) $conexion->query('SELECT COUNT(*) FROM registros_admin')->fetchColumn();
+        $totalSoportePendientes = $modeloSoporte->contarPendientes();
+        $mensajesSoporte = $modeloSoporte->obtenerTodos(150);
+        $registrosAdmin = $modeloRegistro->obtenerUltimos(150);
+
+        vista('panel_reportes', [
+            'totalUsuariosGlobal'        => $totalUsuariosGlobal,
+            'totalEmpresas'              => $totalEmpresas,
+            'totalEmprendimientos'       => $totalEmprendimientos,
+            'totalTutores'               => $totalTutores,
+            'totalMenores'               => $totalMenores,
+            'totalMayores'               => $totalMayores,
+            'totalEmpleos'               => $totalEmpleos,
+            'totalPostulaciones'         => $totalPostulaciones,
+            'totalBaneosActivos'         => $totalBaneosActivos,
+            'nuevosUltimos7Dias'         => $nuevosUltimos7Dias,
+            'empresasVerificadas'        => $empresasVerificadas,
+            'emprendimientosVerificados' => $emprendimientosVerificados,
+            'totalRegistrosEventos'      => $totalRegistrosEventos,
+            'totalSoportePendientes'     => $totalSoportePendientes,
+            'mensajesSoporte'            => $mensajesSoporte,
+            'registrosAdmin'             => $registrosAdmin,
+            'exito'                      => $_SESSION['admin_exito'] ?? '',
+            'error'                      => $_SESSION['admin_error'] ?? '',
         ]);
         unset($_SESSION['admin_exito'], $_SESSION['admin_error']);
     }

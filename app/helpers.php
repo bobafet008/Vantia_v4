@@ -137,6 +137,74 @@ function estaBaneado($cuenta)
     return true;
 }
 
+function limpiarBaneosExpirados(PDO $conexion): void
+{
+    static $yaEjecutado = false;
+    if ($yaEjecutado) {
+        return;
+    }
+    $yaEjecutado = true;
+
+    $ahora = (new DateTime())->format('Y-m-d H:i:s');
+    $tablas = [
+        'usuarios_men'    => 'usuario_men_id',
+        'usuarios_may'    => 'usuario_may_id',
+        'empresas'        => 'empresa_id',
+        'emprendimientos' => 'emprendimiento_id',
+    ];
+
+    try {
+        $modeloRegistro = null;
+        foreach ($tablas as $tabla => $colRelacion) {
+            $colExtra = $tabla === 'empresas' ? ', tipo_cuenta' : '';
+            $stmtSel = $conexion->prepare(
+                "SELECT id, nombre, correo$colExtra
+                 FROM $tabla
+                 WHERE baneado = 1 AND baneado_hasta IS NOT NULL AND baneado_hasta <= ?"
+            );
+            $stmtSel->execute([$ahora]);
+            $expirados = $stmtSel->fetchAll(PDO::FETCH_ASSOC);
+
+            if (empty($expirados)) {
+                continue;
+            }
+
+            $stmtUpd = $conexion->prepare(
+                "UPDATE $tabla
+                 SET baneado = 0, baneado_hasta = NULL, motivo_baneo = NULL, intentos_fallidos = 0
+                 WHERE baneado = 1 AND baneado_hasta IS NOT NULL AND baneado_hasta <= ?"
+            );
+            $stmtUpd->execute([$ahora]);
+
+            $registroPath = __DIR__ . '/Models/RegistroAdmin.php';
+            if (file_exists($registroPath)) {
+                if ($modeloRegistro === null) {
+                    require_once $registroPath;
+                    $modeloRegistro = new RegistroAdmin($conexion);
+                }
+                foreach ($expirados as $exp) {
+                    if ($tabla === 'empresas' && ($exp['tipo_cuenta'] ?? '') === 'emprendimiento') {
+                        continue;
+                    }
+                    $entNombre = $exp['nombre'] ?? ('ID: ' . $exp['id']);
+                    $entCorreo = $exp['correo'] ?? null;
+                    $modeloRegistro->registrar(
+                        null,
+                        'desbaneo',
+                        'Desbaneo Automático (Expirado)',
+                        "Suspensión temporal cumplida para: $entNombre ($tabla)",
+                        $entCorreo ?: $entNombre,
+                        null,
+                        [$colRelacion => (int) $exp['id']]
+                    );
+                }
+            }
+        }
+    } catch (Exception $e) {
+        error_log('Error al limpiar baneos expirados: ' . $e->getMessage());
+    }
+}
+
 function mensajeBaneo($cuenta)
 {
     $motivo = !empty($cuenta['motivo_baneo']) ? ' Motivo: "' . $cuenta['motivo_baneo'] . '".' : '';

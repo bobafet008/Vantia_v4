@@ -13,6 +13,10 @@ try {
     ];
 
     $conexion = new PDO("mysql:host=$dbHost;dbname=$dbName;charset=utf8mb4", $dbUser, $dbPass, $opciones);
+
+    if (function_exists('limpiarBaneosExpirados')) {
+        limpiarBaneosExpirados($conexion);
+    }
 } catch (PDOException $error) {
     error_log('Error de conexión Vantia: ' . $error->getMessage());
     http_response_code(500);

@@ -2,8 +2,8 @@
 
 <section class="pagina-cabecera">
   <div class="contenedor">
-    <span class="etiqueta">PANEL DE REGISTROS</span>
-    <h1>Panel de Registros</h1>
+    <span class="etiqueta">REGISTROS DE USUARIOS</span>
+    <h1>Registros de Usuarios</h1>
     <p>Supervisión ejecutiva, bitácora de eventos, reportes globales, cuentas suspendidas, historial de desbaneos, registro de nuevos usuarios, bloqueos por 3 contraseñas fallidas y auditoría de administradores.</p>
     
     <div style="margin-top:1rem; display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
@@ -688,145 +688,6 @@
   
   
   
-  <div id="seccionAtencionCliente" class="bloque-panel" style="margin-bottom:3rem;">
-    <div class="titulo-seccion">
-      <div>
-        <span class="etiqueta" style="background:#f0fdf4; color:#166534; font-weight:800;">SOPORTE Y CONTACTO GMAIL</span>
-        <h2>Registros de Atención al Cliente (Gmails Recibidos)</h2>
-        <p class="texto-suave">Bandeja de auditoría y seguimiento de los correos Gmail enviados por usuarios y postulantes a través del formulario de Atención al Cliente.</p>
-      </div>
-      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-        <div style="display:flex; gap:6px; align-items:center;">
-          <label style="font-size:12px; font-weight:700; color:#475569;">Fecha:</label>
-          <input type="date" onchange="filtrarPorFecha(this.value, 'tablaAtencionCliente')" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px;">
-          <button type="button" onclick="limpiarFiltroFecha('tablaAtencionCliente', this)" class="boton-sm" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; font-size:11.5px; padding:5px 9px;">Todas</button>
-        </div>
-        <input type="text" id="filtroAtencionCliente" placeholder="Buscar por nombre, correo, asunto..." onkeyup="filtrarTablaGenerica('filtroAtencionCliente', 'tablaAtencionCliente')" style="padding:7px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; width:240px;">
-        <span class="total-badge" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;"><?= count($mensajesSoporte ?? []) ?> consultas</span>
-        <?php if (!empty($totalSoportePendientes) && $totalSoportePendientes > 0): ?>
-          <span class="total-badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-weight:800;"><?= (int) $totalSoportePendientes ?> pendiente(s)</span>
-        <?php endif; ?>
-      </div>
-    </div>
-
-    <div class="tabla-contenedor">
-      <table class="tabla-panel" id="tablaAtencionCliente">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Remitente</th>
-            <th>Correo Gmail</th>
-            <th>Tipo de Usuario</th>
-            <th>Asunto</th>
-            <th>Detalle del Mensaje</th>
-            <th>Estado</th>
-            <th>Hora y Fecha</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          <?php if (empty($mensajesSoporte)): ?>
-            <tr>
-              <td colspan="9" style="text-align:center; padding:2.5rem; color:#64748b;">No hay mensajes o correos de Atención al Cliente registrados todavía.</td>
-            </tr>
-          <?php else: ?>
-            <?php 
-              $fechaGrupoSoporte = null;
-              foreach ($mensajesSoporte as $ms): 
-                $dia = !empty($ms['creado_en']) ? date('Y-m-d', strtotime($ms['creado_en'])) : 'sin_fecha';
-                if ($dia !== $fechaGrupoSoporte):
-                  $fechaGrupoSoporte = $dia;
-            ?>
-              <tr class="fila-separador-fecha" data-fecha="<?= e($dia) ?>">
-                <td colspan="9" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:9px 16px;">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-weight:800; font-size:13px; color:#1e40af;">
-                      <?= formatoFechaGrupo($dia) ?>
-                    </span>
-                    <div style="display:flex; align-items:center; gap:8px;">
-                      <?php if ($dia !== 'sin_fecha'): ?>
-                        <a href="index.php?pagina=pdf_reporte_diario&fecha=<?= urlencode($dia) ?>" target="_blank" class="boton-sm" style="background:#ffffff; color:#1e40af; border:1px solid #bfdbfe; font-size:11px; padding:3px 9px; font-weight:700; text-decoration:none; border-radius:4px;">
-                          PDF del Día
-                        </a>
-                      <?php endif; ?>
-                      <span style="font-size:11px; font-weight:700; color:#475569; background:#ffffff; padding:2px 8px; border-radius:4px; border:1px solid #cbd5e1;">
-                        <?= $dia !== 'sin_fecha' ? date('d/m/Y', strtotime($dia)) : 'Sin fecha' ?>
-                      </span>
-                    </div>
-                  </div>
-                </td>
-              </tr>
-            <?php endif; ?>
-              <tr class="fila-dato-fecha" data-fecha="<?= e($dia) ?>">
-                <td>#<?= (int) $ms['id'] ?></td>
-                <td>
-                  <strong><?= e($ms['nombre']) ?></strong>
-                </td>
-                <td>
-                  <a href="mailto:<?= e($ms['email']) ?>?subject=<?= urlencode('[Vantia Atención al Cliente] RE: ' . $ms['asunto']) ?>" style="color:#1d4ed8; font-weight:600; text-decoration:none; display:inline-flex; align-items:center; gap:4px;" title="Clic para redactar respuesta por correo">
-                    <svg style="width:13px; height:13px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                    <?= e($ms['email']) ?>
-                  </a>
-                </td>
-                <td>
-                  <span class="etiqueta" style="font-size:11px; background:#f1f5f9; color:#475569;"><?= e($ms['rol']) ?></span>
-                </td>
-                <td>
-                  <strong><?= e($ms['asunto']) ?></strong>
-                </td>
-                <td>
-                  <div style="font-size:12.5px; color:#334155; line-height:1.45; max-width:320px; word-break:break-word; background:#f8fafc; padding:6px 10px; border-radius:4px; border:1px solid #e2e8f0;">
-                    <?= nl2br(e($ms['mensaje'])) ?>
-                  </div>
-                </td>
-                <td>
-                  <?php if (($ms['estado'] ?? 'pendiente') === 'respondido'): ?>
-                    <span style="display:inline-flex; align-items:center; gap:4px; background:#dcfce7; color:#166534; font-weight:700; font-size:11px; padding:3px 8px; border-radius:4px; border:1px solid #bbf7d0;">
-                      Respondido
-                    </span>
-                  <?php else: ?>
-                    <span style="display:inline-flex; align-items:center; gap:4px; background:#fef3c7; color:#92400e; font-weight:700; font-size:11px; padding:3px 8px; border-radius:4px; border:1px solid #fde68a;">
-                      Pendiente
-                    </span>
-                  <?php endif; ?>
-                </td>
-                <td style="font-size:12px; color:#64748b; white-space:nowrap;">
-                  <?= date('H:i:s · d/m/Y', strtotime($ms['creado_en'])) ?>
-                </td>
-                <td>
-                  <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
-                    <a href="mailto:<?= e($ms['email']) ?>?subject=<?= urlencode('[Vantia Atención al Cliente] RE: ' . $ms['asunto']) ?>" class="boton-sm" style="background:#1e40af; color:#ffffff; font-weight:700; text-decoration:none; padding:4px 9px; border-radius:4px; font-size:11px; display:inline-flex; align-items:center; gap:4px;" title="Redactar correo de respuesta">
-                      Responder Gmail
-                    </a>
-                    <?php if (($ms['estado'] ?? 'pendiente') === 'pendiente'): ?>
-                      <form action="index.php?pagina=cambiar_estado_soporte" method="post" style="display:inline;">
-                        <input type="hidden" name="id" value="<?= (int) $ms['id'] ?>">
-                        <input type="hidden" name="estado" value="respondido">
-                        <input type="hidden" name="origen" value="panel_registros">
-                        <button type="submit" class="boton-sm" style="background:#059669; color:#ffffff; border:none; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:600; cursor:pointer;" title="Marcar como atendido y respondido">
-                          Listo
-                        </button>
-                      </form>
-                    <?php else: ?>
-                      <form action="index.php?pagina=cambiar_estado_soporte" method="post" style="display:inline;">
-                        <input type="hidden" name="id" value="<?= (int) $ms['id'] ?>">
-                        <input type="hidden" name="estado" value="pendiente">
-                        <input type="hidden" name="origen" value="panel_registros">
-                        <button type="submit" class="boton-sm" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:600; cursor:pointer;" title="Reabrir a estado pendiente">
-                          Reabrir
-                        </button>
-                      </form>
-                    <?php endif; ?>
-                  </div>
-                </td>
-              </tr>
-            <?php endforeach; ?>
-          <?php endif; ?>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
 </section>
 
 <div id="modalBaneo" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center; backdrop-filter:blur(2px);">

@@ -4,7 +4,19 @@
   <div class="contenedor" style="display:flex; justify-content:space-between; align-items:flex-start; gap:20px; flex-wrap:wrap;">
     <div>
       <span class="etiqueta">ESPACIO DE GESTIÓN EMPRESARIAL</span>
-      <h1>Panel de <?= e($_SESSION['usuario'] ?? 'Empresa') ?></h1>
+      <h1 style="display:flex; align-items:center; flex-wrap:wrap; gap:10px;">
+        <span>Panel de <?= e($_SESSION['usuario'] ?? 'Empresa') ?></span>
+        <?php if (!empty($resumenCalif['total']) && (int)$resumenCalif['total'] > 0): ?>
+          <span style="display:inline-flex; align-items:center; gap:4px; background:#fef3c7; color:#92400e; border:1px solid #fcd34d; font-size:0.85rem; font-weight:700; padding:2px 10px; border-radius:12px; font-family:sans-serif;">
+            <?= number_format((float)$resumenCalif['promedio'], 1) ?> / 5
+            <span style="font-size:0.75rem; color:#b45309; font-weight:normal;">(<?= (int)$resumenCalif['total'] ?>)</span>
+          </span>
+        <?php else: ?>
+          <span style="display:inline-flex; align-items:center; gap:3px; background:#f1f5f9; color:#64748b; border:1px solid #e2e8f0; font-size:0.78rem; font-weight:600; padding:2px 8px; border-radius:12px; font-family:sans-serif;">
+            Sin evaluar
+          </span>
+        <?php endif; ?>
+      </h1>
       <?php if (!empty($_SESSION['representante'])): ?>
         <p style="margin-bottom:0.25rem;">Representante: <strong><?= e($_SESSION['representante']) ?></strong></p>
       <?php endif; ?>
