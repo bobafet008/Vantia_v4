@@ -141,7 +141,7 @@ class SoporteController {
             if ($exito) {
                 $_SESSION['exito_soporte'] = "¡Tu mensaje ha sido enviado correctamente! El equipo de soporte técnico se pondrá en contacto contigo pronto.";
             } else {
-                $_SESSION['error_soporte'] = "No se pudo enviar el mensaje. Por favor intenta más tarde o verifica la configuración SMTP.";
+                $_SESSION['error_soporte'] = "No se pudo enviar el mensaje. Por favor intenta más tarde o verifica la configuración SMTP." ;
             }
 
             header("Location: index.php?pagina=soporte");
