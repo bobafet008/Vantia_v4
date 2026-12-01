@@ -49,6 +49,8 @@ class UsuarioController
             $error = 'Por favor completa el nombre de usuario u organización.';
         } elseif ($tipo === 'empleado' && $apellidoPaterno === '') {
             $error = 'Por favor ingresa tu apellido paterno.';
+        } elseif ($tipo === 'empleado' && ((function_exists('mb_strlen') ? mb_strlen($apellidoPaterno, 'UTF-8') : strlen($apellidoPaterno)) > 15 || (function_exists('mb_strlen') ? mb_strlen($apellidoMaterno, 'UTF-8') : strlen($apellidoMaterno)) > 15)) {
+            $error = 'Los apellidos paterno y materno no pueden superar los 15 caracteres.';
         } elseif ($correo === '' || strpos($correo, '@') === false || !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
             $error = 'El correo electrónico debe contener un símbolo @ y tener un formato válido (ejemplo: usuario@correo.com).';
         } elseif ($telefono === '') {
@@ -211,13 +213,20 @@ class UsuarioController
                             
                             $esMenor = true;
                             $tutorNombre = trim($_POST['tutor_nombre'] ?? '');
+                            $tutorApPaterno = trim($_POST['tutor_ap_paterno'] ?? '');
+                            $tutorApMaterno = trim($_POST['tutor_ap_materno'] ?? '');
                             $tutorCi = trim($_POST['tutor_ci'] ?? '');
                             $tutorCorreo = trim($_POST['tutor_correo'] ?? '');
                             $tutorTel = trim($_POST['tutor_telefono'] ?? '');
                             $tutorRel = trim($_POST['tutor_relacion'] ?? '');
 
-                            if ($tutorNombre === '' || $tutorCi === '' || $tutorCorreo === '' || $tutorTel === '') {
-                                $error = 'Al tener entre 16 y 17 años, es obligatorio ingresar el nombre, cédula de identidad, correo electrónico y teléfono de tu tutor(a) legal.';
+                            $lenTutorPat = function_exists('mb_strlen') ? mb_strlen($tutorApPaterno, 'UTF-8') : strlen($tutorApPaterno);
+                            $lenTutorMat = function_exists('mb_strlen') ? mb_strlen($tutorApMaterno, 'UTF-8') : strlen($tutorApMaterno);
+
+                            if ($tutorNombre === '' || $tutorApPaterno === '' || $tutorCi === '' || $tutorCorreo === '' || $tutorTel === '') {
+                                $error = 'Al tener entre 16 y 17 años, es obligatorio ingresar el nombre, apellido paterno, cédula de identidad, correo electrónico y teléfono de tu tutor(a) legal.';
+                            } elseif ($lenTutorPat > 15 || $lenTutorMat > 15) {
+                                $error = 'Los apellidos paterno y materno del tutor no pueden superar los 15 caracteres.';
                             } elseif (!filter_var($tutorCorreo, FILTER_VALIDATE_EMAIL)) {
                                 $error = 'Por favor, ingresa una dirección de correo electrónico válida para tu tutor(a) legal.';
                             } else {
@@ -233,11 +242,13 @@ class UsuarioController
                                     'permiso_tutor_path' => null,
                                 ];
                                 $datosTutor = [
-                                    'nombre'   => $tutorNombre,
-                                    'ci'       => $tutorCi,
-                                    'correo'   => $tutorCorreo,
-                                    'telefono' => $tutorTel,
-                                    'relacion' => $tutorRel ?: 'Tutor legal',
+                                    'nombre'     => $tutorNombre,
+                                    'ap_paterno' => $tutorApPaterno,
+                                    'ap_materno' => $tutorApMaterno,
+                                    'ci'         => $tutorCi,
+                                    'correo'     => $tutorCorreo,
+                                    'telefono'   => $tutorTel,
+                                    'relacion'   => $tutorRel ?: 'Tutor legal',
                                 ];
                             }
                         } else {

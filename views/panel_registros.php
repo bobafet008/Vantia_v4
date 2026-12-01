@@ -11,6 +11,7 @@
         <svg style="width:14px; height:14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
         Volver a Panel Admin General
       </a>
+      <a href="index.php?pagina=panel_empleos" class="boton boton-sm" style="background:#047857; color:#ffffff; font-weight:700;">Registros de Empleos</a>
       <a href="index.php?pagina=trabajos" class="boton boton-sm" style="background:#e2f5e8; color:#1f7a46;">Bolsa pública de empleos</a>
     </div>
   </div>
@@ -71,12 +72,16 @@
       <span class="numero">04 · DESBANEOS</span>
       <h2><?= count($registrosDesbaneos ?? []) ?></h2>
     </div>
+    <div class="tarjeta" style="border-left:4px solid #dc2626;">
+      <span class="numero">05 · ELIMINADAS</span>
+      <h2 style="color:#dc2626;"><?= count($registrosEliminaciones ?? []) ?></h2>
+    </div>
     <div class="tarjeta">
-      <span class="numero">05 · ACCIONES ADMIN</span>
+      <span class="numero">06 · ACCIONES ADMIN</span>
       <h2><?= count($registrosAdmin ?? []) ?></h2>
     </div>
     <div class="tarjeta">
-      <span class="numero">06 · ATENCIÓN CLIENTE</span>
+      <span class="numero">07 · ATENCIÓN CLIENTE</span>
       <h2><?= count($mensajesSoporte ?? []) ?></h2>
       <span style="font-size:11.5px; font-weight:700; color:<?= (!empty($totalSoportePendientes) && $totalSoportePendientes > 0) ? '#b45309' : '#059669' ?>;">
         <?= (int) ($totalSoportePendientes ?? 0) ?> pendiente(s)
@@ -246,7 +251,7 @@
                 </td>
                 <td>
                   <strong><?= e($cb['nombre']) ?></strong>
-                  <div style="font-size:11px; color:#64748b;">ID: #<?= (int) $cb['id'] ?> · Tabla: <code><?= e($cb['tabla']) ?></code></div>
+                  <div style="font-size:11px; color:#64748b;">Tabla: <code><?= e($cb['tabla']) ?></code></div>
                 </td>
                 <td>
                   <div><a href="mailto:<?= e($cb['correo']) ?>" class="enlace-contacto"><?= e($cb['correo']) ?></a></div>
@@ -304,7 +309,6 @@
       <table class="tabla-panel" id="tablaBaneosHistorial">
         <thead>
           <tr>
-            <th>ID</th>
             <th>Administrador</th>
             <th>Título</th>
             <th>Descripción</th>
@@ -315,7 +319,7 @@
         <tbody>
           <?php if (empty($registrosBaneos)): ?>
             <tr>
-              <td colspan="6" style="text-align:center; padding:1.5rem; color:#64748b;">No hay registros históricos de suspensiones en la bitácora.</td>
+              <td colspan="5" style="text-align:center; padding:1.5rem; color:#64748b;">No hay registros históricos de suspensiones en la bitácora.</td>
             </tr>
           <?php else: ?>
             <?php 
@@ -326,7 +330,7 @@
                   $fechaGrupoHistBaneo = $dia;
             ?>
               <tr class="fila-separador-fecha" data-fecha="<?= e($dia) ?>">
-                <td colspan="6" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:8px 14px;">
+                <td colspan="5" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:8px 14px;">
                   <div style="display:flex; justify-content:space-between; align-items:center;">
                     <span style="font-weight:800; font-size:12.5px; color:#1e40af;">
                       <?= formatoFechaGrupo($dia) ?>
@@ -341,7 +345,6 @@
               </tr>
             <?php endif; ?>
               <tr class="fila-dato-fecha" data-fecha="<?= e($dia) ?>">
-                <td>#<?= (int) $rb['id'] ?></td>
                 <td><strong><?= e($rb['admin_nombre'] ?? 'Administrador') ?></strong></td>
                 <td><span class="badge-evento badge-evento-baneo"><?= e($rb['titulo']) ?></span></td>
                 <td style="font-size:13px;"><?= e($rb['descripcion']) ?></td>
@@ -377,7 +380,6 @@
       <table class="tabla-panel" id="tablaDesbaneos">
         <thead>
           <tr>
-            <th>ID</th>
             <th>Administrador Responsable</th>
             <th>Evento</th>
             <th>Detalle del Levantamiento</th>
@@ -389,7 +391,7 @@
         <tbody>
           <?php if (empty($registrosDesbaneos)): ?>
             <tr>
-              <td colspan="7" style="text-align:center; padding:2.5rem; color:#64748b;">
+              <td colspan="6" style="text-align:center; padding:2.5rem; color:#64748b;">
                 No se registran desbaneos en la bitácora del sistema aún.
               </td>
             </tr>
@@ -402,7 +404,7 @@
                   $fechaGrupoDesbaneo = $dia;
             ?>
               <tr class="fila-separador-fecha" data-fecha="<?= e($dia) ?>">
-                <td colspan="7" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:9px 16px;">
+                <td colspan="6" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:9px 16px;">
                   <div style="display:flex; justify-content:space-between; align-items:center;">
                     <span style="font-weight:800; font-size:13px; color:#1e40af;">
                       <?= formatoFechaGrupo($dia) ?>
@@ -425,12 +427,8 @@
               </tr>
             <?php endif; ?>
               <tr class="fila-dato-fecha" data-fecha="<?= e($dia) ?>">
-                <td>#<?= (int) $rd['id'] ?></td>
                 <td>
                   <strong><?= e($rd['admin_nombre'] ?? 'Administrador') ?></strong>
-                  <?php if (!empty($rd['admin_id'])): ?>
-                    <div style="font-size:11px; color:#64748b;">ID Admin: #<?= (int) $rd['admin_id'] ?></div>
-                  <?php endif; ?>
                 </td>
                 <td>
                   <span class="badge-evento badge-evento-desbaneo"><?= e($rd['titulo']) ?></span>
@@ -458,6 +456,78 @@
   
   
   
+  <div id="seccionCuentasEliminadas" class="bloque-panel" style="margin-bottom:3rem;">
+    <div class="titulo-seccion">
+      <div>
+        <span class="etiqueta" style="background:#fee2e2; color:#991b1b;">CUENTAS ELIMINADAS</span>
+        <h2>Registro de Cuentas Eliminadas</h2>
+        <p class="texto-suave">Historial de cuentas de usuarios (menores, mayores), empresas y emprendimientos eliminados permanentemente del sistema.</p>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <label style="font-size:12px; font-weight:700; color:#475569;">Fecha:</label>
+        <input type="date" onchange="filtrarPorFecha(this.value, 'tablaCuentasEliminadas')" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px;">
+        <button type="button" onclick="limpiarFiltroFecha('tablaCuentasEliminadas', this)" class="boton-sm" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; font-size:11.5px; padding:5px 9px;">Todas</button>
+        <span class="total-badge"><?= count($registrosEliminaciones ?? []) ?> eliminadas</span>
+      </div>
+    </div>
+
+    <div class="tabla-contenedor">
+      <table class="tabla-panel" id="tablaCuentasEliminadas">
+        <thead>
+          <tr>
+            <th>Administrador</th>
+            <th>Tipo de Eliminación</th>
+            <th>Descripción</th>
+            <th>Cuenta Afectada</th>
+            <th>Fecha de Eliminación</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php if (empty($registrosEliminaciones)): ?>
+            <tr>
+              <td colspan="5" style="text-align:center; padding:2.5rem; color:#64748b;">
+                No hay cuentas eliminadas registradas todavía.
+              </td>
+            </tr>
+          <?php else: ?>
+            <?php $ultimoDiaElim = ''; ?>
+            <?php foreach ($registrosEliminaciones as $re): ?>
+              <?php
+                $dia = date('Y-m-d', strtotime($re['fecha_registro']));
+                if ($dia !== $ultimoDiaElim):
+                  $ultimoDiaElim = $dia;
+                  $labelDia = ($dia === date('Y-m-d')) ? 'Hoy (' . date('d/m/Y', strtotime($dia)) . ')' : (($dia === date('Y-m-d', strtotime('-1 day'))) ? 'Ayer (' . date('d/m/Y', strtotime($dia)) . ')' : date('d/m/Y', strtotime($dia)));
+              ?>
+                <tr class="fila-separador-fecha" data-fecha="<?= e($dia) ?>">
+                  <td colspan="5" style="background:#f8fafc; padding:8px 14px; border-top:2px solid #cbd5e1; border-bottom:1px solid #e2e8f0; font-size:12px; font-weight:800; color:#334155;">
+                    <?= e($labelDia) ?>
+                  </td>
+                </tr>
+              <?php endif; ?>
+              <tr class="fila-dato-fecha" data-fecha="<?= e($dia) ?>">
+                <td>
+                  <strong><?= e($re['admin_nombre'] ?? 'Administrador') ?></strong>
+                </td>
+                <td>
+                  <span class="badge-evento badge-evento-baneo"><?= e($re['titulo']) ?></span>
+                </td>
+                <td style="font-size:13px; color:#1e293b;">
+                  <?= e($re['descripcion']) ?>
+                </td>
+                <td>
+                  <code><?= e($re['usuario_afectado'] ?? '-') ?></code>
+                </td>
+                <td style="font-size:12px; color:#64748b; white-space:nowrap;">
+                  <?= date('H:i:s · d/m/Y', strtotime($re['fecha_registro'])) ?>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          <?php endif; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
   <div id="seccionNuevos" class="bloque-panel" style="margin-bottom:3rem;">
     <div class="titulo-seccion">
       <div>
@@ -480,7 +550,6 @@
       <table class="tabla-panel" id="tablaNuevosUsuarios">
         <thead>
           <tr>
-            <th>ID</th>
             <th>Rol / Tipo de Cuenta</th>
             <th>Nombre Completo / Razón Social</th>
             <th>Correo Electrónico</th>
@@ -492,7 +561,7 @@
         <tbody>
           <?php if (empty($nuevosUsuarios)): ?>
             <tr>
-              <td colspan="7" style="text-align:center; padding:2.5rem; color:#64748b;">No hay nuevos usuarios registrados recientemente.</td>
+              <td colspan="6" style="text-align:center; padding:2.5rem; color:#64748b;">No hay nuevos usuarios registrados recientemente.</td>
             </tr>
           <?php else: ?>
             <?php 
@@ -503,7 +572,7 @@
                   $fechaGrupoNuevo = $dia;
             ?>
               <tr class="fila-separador-fecha" data-fecha="<?= e($dia) ?>">
-                <td colspan="7" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:9px 16px;">
+                <td colspan="6" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:9px 16px;">
                   <div style="display:flex; justify-content:space-between; align-items:center;">
                     <span style="font-weight:800; font-size:13px; color:#1e40af;">
                       <?= formatoFechaGrupo($dia) ?>
@@ -526,7 +595,6 @@
               </tr>
             <?php endif; ?>
               <tr class="fila-dato-fecha" data-fecha="<?= e($dia) ?>">
-                <td>#<?= (int) $nu['id'] ?></td>
                 <td>
                   <?php if ($nu['rol'] === 'menor'): ?>
                     <span class="badge-menor" style="background:#e0e7ff; color:#3730a3; font-weight:700;">Menor (16-17)</span>
@@ -596,7 +664,6 @@
       <table class="tabla-panel" id="tablaLogsAdmin">
         <thead>
           <tr>
-            <th>ID</th>
             <th>Administrador</th>
             <th>Tipo de Evento</th>
             <th>Título de la Acción</th>
@@ -609,7 +676,7 @@
         <tbody>
           <?php if (empty($registrosAdmin)): ?>
             <tr>
-              <td colspan="8" style="text-align:center; padding:2.5rem; color:#64748b;">No hay eventos registrados en la bitácora todavía.</td>
+              <td colspan="7" style="text-align:center; padding:2.5rem; color:#64748b;">No hay eventos registrados en la bitácora todavía.</td>
             </tr>
           <?php else: ?>
             <?php 
@@ -620,7 +687,7 @@
                   $fechaGrupoLogs = $dia;
             ?>
               <tr class="fila-separador-fecha" data-fecha="<?= e($dia) ?>">
-                <td colspan="8" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:9px 16px;">
+                <td colspan="7" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:9px 16px;">
                   <div style="display:flex; justify-content:space-between; align-items:center;">
                     <span style="font-weight:800; font-size:13px; color:#1e40af;">
                       <?= formatoFechaGrupo($dia) ?>
@@ -653,9 +720,8 @@
                 elseif ($tipoEv === 'verificacion') $badgeClase = 'badge-evento-verificacion';
               ?>
               <tr class="fila-dato-fecha" data-fecha="<?= e($dia) ?>">
-                <td>#<?= (int) $ra['id'] ?></td>
                 <td>
-                  <strong><?= e($ra['admin_nombre'] ?? (!empty($ra['admin_id']) ? "Admin #{$ra['admin_id']}" : 'Sistema Vantia')) ?></strong>
+                  <strong><?= e($ra['admin_nombre'] ?? (!empty($ra['admin_id']) ? 'Administrador' : 'Sistema Vantia')) ?></strong>
                 </td>
                 <td>
                   <span class="badge-evento <?= $badgeClase ?>">
