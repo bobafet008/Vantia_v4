@@ -14,11 +14,15 @@ class UsuarioMay
         try {
             $colPat = $this->conexion->query("SHOW COLUMNS FROM usuarios_may LIKE 'ap_paterno'")->fetch();
             if (!$colPat) {
-                $this->conexion->exec("ALTER TABLE usuarios_may ADD COLUMN ap_paterno VARCHAR(60) NOT NULL DEFAULT '' AFTER nombre");
+                $this->conexion->exec("ALTER TABLE usuarios_may ADD COLUMN ap_paterno VARCHAR(15) NOT NULL DEFAULT '' AFTER nombre");
+            } elseif (stripos($colPat['Type'] ?? '', 'varchar(15)') === false) {
+                $this->conexion->exec("ALTER TABLE usuarios_may MODIFY COLUMN ap_paterno VARCHAR(15) NOT NULL DEFAULT ''");
             }
             $colMat = $this->conexion->query("SHOW COLUMNS FROM usuarios_may LIKE 'ap_materno'")->fetch();
             if (!$colMat) {
-                $this->conexion->exec("ALTER TABLE usuarios_may ADD COLUMN ap_materno VARCHAR(60) NOT NULL DEFAULT '' AFTER ap_paterno");
+                $this->conexion->exec("ALTER TABLE usuarios_may ADD COLUMN ap_materno VARCHAR(15) NOT NULL DEFAULT '' AFTER ap_paterno");
+            } elseif (stripos($colMat['Type'] ?? '', 'varchar(15)') === false) {
+                $this->conexion->exec("ALTER TABLE usuarios_may MODIFY COLUMN ap_materno VARCHAR(15) NOT NULL DEFAULT ''");
             }
         } catch (Exception $e) {
         }

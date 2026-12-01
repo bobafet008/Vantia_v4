@@ -18,11 +18,15 @@ class UsuarioMen
         try {
             $colPat = $this->conexion->query("SHOW COLUMNS FROM usuarios_men LIKE 'ap_paterno'")->fetch();
             if (!$colPat) {
-                $this->conexion->exec("ALTER TABLE usuarios_men ADD COLUMN ap_paterno VARCHAR(60) NOT NULL DEFAULT '' AFTER nombre");
+                $this->conexion->exec("ALTER TABLE usuarios_men ADD COLUMN ap_paterno VARCHAR(15) NOT NULL DEFAULT '' AFTER nombre");
+            } elseif (stripos($colPat['Type'] ?? '', 'varchar(15)') === false) {
+                $this->conexion->exec("ALTER TABLE usuarios_men MODIFY COLUMN ap_paterno VARCHAR(15) NOT NULL DEFAULT ''");
             }
             $colMat = $this->conexion->query("SHOW COLUMNS FROM usuarios_men LIKE 'ap_materno'")->fetch();
             if (!$colMat) {
-                $this->conexion->exec("ALTER TABLE usuarios_men ADD COLUMN ap_materno VARCHAR(60) NOT NULL DEFAULT '' AFTER ap_paterno");
+                $this->conexion->exec("ALTER TABLE usuarios_men ADD COLUMN ap_materno VARCHAR(15) NOT NULL DEFAULT '' AFTER ap_paterno");
+            } elseif (stripos($colMat['Type'] ?? '', 'varchar(15)') === false) {
+                $this->conexion->exec("ALTER TABLE usuarios_men MODIFY COLUMN ap_materno VARCHAR(15) NOT NULL DEFAULT ''");
             }
         } catch (Exception $e) {
         }
@@ -51,7 +55,9 @@ class UsuarioMen
             $datosTutor['telefono'] ?? '',
             $datosTutor['relacion'] ?? 'Tutor legal',
             $datosTutor['ci'] ?? null,
-            $datosTutor['correo'] ?? null
+            $datosTutor['correo'] ?? null,
+            $datosTutor['ap_paterno'] ?? '',
+            $datosTutor['ap_materno'] ?? ''
         );
 
         return $usuarioMenId;
@@ -62,6 +68,8 @@ class UsuarioMen
         $sql = 'SELECT un.*,
                        t.id AS tutor_id,
                        t.nombre AS tutor_nombre,
+                       t.ap_paterno AS tutor_ap_paterno,
+                       t.ap_materno AS tutor_ap_materno,
                        t.ci AS tutor_ci,
                        t.correo AS tutor_correo,
                        t.telefono AS tutor_telefono,
@@ -80,6 +88,8 @@ class UsuarioMen
         $sql = 'SELECT un.*,
                        t.id AS tutor_id,
                        t.nombre AS tutor_nombre,
+                       t.ap_paterno AS tutor_ap_paterno,
+                       t.ap_materno AS tutor_ap_materno,
                        t.ci AS tutor_ci,
                        t.correo AS tutor_correo,
                        t.telefono AS tutor_telefono,
@@ -98,6 +108,8 @@ class UsuarioMen
         $sql = 'SELECT un.*,
                        t.id AS tutor_id,
                        t.nombre AS tutor_nombre,
+                       t.ap_paterno AS tutor_ap_paterno,
+                       t.ap_materno AS tutor_ap_materno,
                        t.ci AS tutor_ci,
                        t.correo AS tutor_correo,
                        t.telefono AS tutor_telefono,

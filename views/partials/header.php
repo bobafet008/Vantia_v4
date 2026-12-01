@@ -16,8 +16,8 @@
       <a href="index.php?pagina=inicio">Inicio</a>
       <?php if (($_SESSION['tipo'] ?? '') !== 'admin'): ?>
         <a href="index.php?pagina=trabajos">Oportunidades</a>
+        <a href="index.php?pagina=soporte">Atención al Cliente</a>
       <?php endif; ?>
-      <a href="index.php?pagina=soporte">Atención al Cliente</a>
       
       <?php if (!empty($_SESSION['usuario_id'])): ?>
         <?php if ($_SESSION['tipo'] === 'empresa'): ?>
@@ -29,6 +29,7 @@
         <?php elseif ($_SESSION['tipo'] === 'admin'): ?>
           <a href="index.php?pagina=panel_admin"><strong>Panel Admin</strong></a>
           <a href="index.php?pagina=panel_registros"><strong>Registros de Usuarios</strong></a>
+          <a href="index.php?pagina=panel_empleos"><strong>Registros de Empleos</strong></a>
           <a href="index.php?pagina=panel_reportes"><strong>Registro de Reportes</strong></a>
         <?php endif; ?>
       <?php else: ?>

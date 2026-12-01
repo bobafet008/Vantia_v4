@@ -11,8 +11,14 @@
       <a href="index.php?pagina=panel_registros" class="boton boton-sm" style="background:#1e40af; color:#ffffff; font-weight:700; box-shadow:0 2px 4px rgba(30,64,175,0.25);">
         Ir a Registros de Usuarios (Registros, Baneos, Auditoría)
       </a>
+      <a href="index.php?pagina=panel_empleos" class="boton boton-sm" style="background:#047857; color:#ffffff; font-weight:700; box-shadow:0 2px 4px rgba(4,120,87,0.25);">
+        Ir a Registros de Empleos
+      </a>
       <a href="index.php?pagina=panel_reportes" class="boton boton-sm" style="background:#0f172a; color:#ffffff; font-weight:700; box-shadow:0 2px 4px rgba(15,23,42,0.2);">
         Ir a Registro de Reportes
+      </a>
+      <a href="#seccionCuentasEliminadas" class="boton boton-sm" style="background:#fee2e2; color:#991b1b; font-weight:700; border:1px solid #fecaca;">
+        Cuentas Eliminadas (<?= count($cuentasEliminadasPendientes ?? []) ?>)
       </a>
     </div>
   </div>
@@ -615,46 +621,95 @@
     </div>
   </div>
 
-  
-  <div id="seccionAdmins" class="bloque-panel" style="margin-bottom:3rem;">
+  <div id="seccionCuentasEliminadas" class="bloque-panel" style="margin-bottom:3rem;">
     <div class="titulo-seccion">
       <div>
-        <span class="etiqueta">EQUIPO Y ACCESO PRIVILEGIADO</span>
-        <h2>Administradores del Sistema</h2>
+        <span class="etiqueta" style="background:#fee2e2; color:#991b1b;">CUENTAS ELIMINADAS</span>
+        <h2>Panel de Cuentas Eliminadas</h2>
+        <p class="texto-suave">Cuentas suspendidas y programadas para eliminación definitiva en 30 días. Puedes recuperar una cuenta antes de que venza el plazo.</p>
       </div>
-      <span class="total-badge"><?= count($administradores ?? []) ?> registrados</span>
+      <span class="total-badge" style="background:#fee2e2; color:#991b1b;"><?= count($cuentasEliminadasPendientes ?? []) ?> pendiente(s)</span>
     </div>
 
     <div class="tabla-contenedor">
-      <table>
+      <table class="tabla-panel" id="tablaPanelCuentasEliminadas">
         <thead>
           <tr>
-            <th>Nombre</th>
-            <th>Correo Electrónico</th>
-            <th>Teléfono</th>
-            <th>Cargo</th>
-            <th>Estado</th>
-            <th>Fecha Registro</th>
+            <th>Tipo</th>
+            <th>Nombre / Cuenta</th>
+            <th>Contacto</th>
+            <th>Enviado el</th>
+            <th>Eliminación Definitiva (30 días)</th>
+            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
-          <?php if (empty($administradores)): ?>
-            <tr><td colspan="6" class="tabla-vacia">No hay administradores adicionales registrados.</td></tr>
+          <?php if (empty($cuentasEliminadasPendientes)): ?>
+            <tr>
+              <td colspan="6" style="text-align:center; padding:2rem; color:var(--gris, #64748b);">
+                No hay cuentas eliminadas pendientes de recuperación actualmente.
+              </td>
+            </tr>
           <?php else: ?>
-            <?php foreach ($administradores as $adm): ?>
+            <?php foreach ($cuentasEliminadasPendientes as $ce): ?>
+              <?php
+                $diasRestantes = (int) ($ce['dias_restantes'] ?? 0);
+                $tipoEntidad = $ce['entidad_tipo'] ?? 'mayor';
+              ?>
               <tr>
-                <td><strong><?= e($adm['nombre']) ?></strong></td>
-                <td><?= e($adm['correo']) ?></td>
-                <td><?= e($adm['telefono'] ?: 'No registrado') ?></td>
-                <td><span class="tipo-badge admin"><?= e($adm['cargo'] ?? 'Administrador') ?></span></td>
                 <td>
-                  <?php if (!empty($adm['activo'])): ?>
-                    <span class="badge badge-verificada">Activo</span>
+                  <?php if ($tipoEntidad === 'menor'): ?>
+                    <span class="badge-menor" style="background:#e0e7ff; color:#3730a3; font-weight:700;">Menor (16-17)</span>
+                  <?php elseif ($tipoEntidad === 'mayor'): ?>
+                    <span class="badge-menor" style="background:#f1f5f9; color:#1e293b; font-weight:700;">Mayor (18+)</span>
+                  <?php elseif ($tipoEntidad === 'empresa'): ?>
+                    <span class="badge-menor" style="background:#dbeafe; color:#1e40af; font-weight:700;">Empresa</span>
                   <?php else: ?>
-                    <span class="badge badge-suspendida">Inactivo</span>
+                    <span class="badge-menor" style="background:#fef3c7; color:#92400e; font-weight:700;">Emprendimiento</span>
                   <?php endif; ?>
                 </td>
-                <td style="font-size:12px; color:#64748b;"><?= date('d/m/Y H:i', strtotime($adm['fecha_registro'])) ?></td>
+                <td>
+                  <strong><?= e($ce['nombre']) ?></strong>
+                  <div style="font-size:11.5px; color:#64748b;">ID #<?= (int) $ce['entidad_id'] ?> · <?= e($ce['admin_nombre'] ? 'Por ' . $ce['admin_nombre'] : 'Admin') ?></div>
+                  <?php if (!empty($ce['motivo'])): ?>
+                    <div style="font-size:11px; color:#991b1b; margin-top:2px;"><?= e($ce['motivo']) ?></div>
+                  <?php endif; ?>
+                </td>
+                <td>
+                  <?php if (!empty($ce['correo'])): ?>
+                    <div><a href="mailto:<?= e($ce['correo']) ?>" class="enlace-contacto"><?= e($ce['correo']) ?></a></div>
+                  <?php endif; ?>
+                  <?php if (!empty($ce['telefono'])): ?>
+                    <div style="font-size:11.5px; color:#64748b;">Tel: <?= e($ce['telefono']) ?></div>
+                  <?php endif; ?>
+                </td>
+                <td style="font-size:12px; color:#64748b; white-space:nowrap;">
+                  <?= !empty($ce['creado_en']) ? date('d/m/Y · H:i', strtotime($ce['creado_en'])) : '-' ?>
+                </td>
+                <td>
+                  <span class="badge" style="background:#fee2e2; color:#991b1b; font-weight:700;">
+                    En <?= $diasRestantes ?> día(s)
+                  </span>
+                  <div style="font-size:11.5px; color:#64748b; margin-top:3px;">
+                    Fecha límite: <?= !empty($ce['fecha_eliminacion_programada']) ? date('d/m/Y', strtotime($ce['fecha_eliminacion_programada'])) : '-' ?>
+                  </div>
+                </td>
+                <td>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    <form action="index.php?pagina=restaurar_cuenta_eliminada" method="post" style="display:inline;" onsubmit="return confirm('¿Deseas recuperar la cuenta «<?= e(addslashes($ce['nombre'])) ?>» y cancelar su eliminación?');">
+                      <input type="hidden" name="eliminacion_id" value="<?= (int) $ce['id'] ?>">
+                      <button type="submit" class="boton-sm" style="background:#10b981; color:#ffffff; font-weight:700;">
+                        Recuperar cuenta
+                      </button>
+                    </form>
+                    <form action="index.php?pagina=eliminar_cuenta_definitiva" method="post" style="display:inline;" onsubmit="return confirm('¿Eliminar DEFINITIVAMENTE la cuenta «<?= e(addslashes($ce['nombre'])) ?>» sin esperar los 30 días? Esta acción no se puede deshacer.');">
+                      <input type="hidden" name="eliminacion_id" value="<?= (int) $ce['id'] ?>">
+                      <button type="submit" class="boton-sm" style="background:#dc2626; color:#ffffff; font-weight:700;">
+                        Eliminar ahora
+                      </button>
+                    </form>
+                  </div>
+                </td>
               </tr>
             <?php endforeach; ?>
           <?php endif; ?>
@@ -812,6 +867,9 @@
       </button>
       <button type="button" class="btn-tab-reg" onclick="cambiarTabRegistros('reg-soporte', this)">
         6. Atención al Cliente <span class="badge-tab-contador"><?= count($mensajesSoporte ?? []) ?></span>
+      </button>
+      <button type="button" class="btn-tab-reg" onclick="cambiarTabRegistros('reg-eliminadas', this)">
+        7. Cuentas Eliminadas <span class="badge-tab-contador"><?= count($cuentasEliminadasPendientes ?? []) ?></span>
       </button>
     </div>
 
@@ -1057,7 +1115,6 @@
         <table class="tabla-panel" id="tablaBaneosHistorial">
           <thead>
             <tr>
-              <th>ID</th>
               <th>Administrador</th>
               <th>Título</th>
               <th>Descripción</th>
@@ -1068,7 +1125,7 @@
           <tbody>
             <?php if (empty($registrosBaneos)): ?>
               <tr>
-                <td colspan="6" style="text-align:center; padding:1.5rem; color:#64748b;">No hay registros históricos de suspensiones en la bitácora.</td>
+                <td colspan="5" style="text-align:center; padding:1.5rem; color:#64748b;">No hay registros históricos de suspensiones en la bitácora.</td>
               </tr>
             <?php else: ?>
               <?php 
@@ -1079,7 +1136,7 @@
                     $fechaGrupoHistBaneo = $dia;
               ?>
                 <tr class="fila-separador-fecha" data-fecha="<?= e($dia) ?>">
-                  <td colspan="6" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:8px 14px;">
+                  <td colspan="5" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:8px 14px;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                       <span style="font-weight:800; font-size:12.5px; color:#1e40af;">
                         <?= formatoFechaGrupo($dia) ?>
@@ -1094,7 +1151,6 @@
                 </tr>
               <?php endif; ?>
                 <tr class="fila-dato-fecha" data-fecha="<?= e($dia) ?>">
-                  <td>#<?= (int) $rb['id'] ?></td>
                   <td><strong><?= e($rb['admin_nombre'] ?? 'Administrador') ?></strong></td>
                   <td><span class="badge-evento badge-evento-baneo"><?= e($rb['titulo']) ?></span></td>
                   <td style="font-size:13px;"><?= e($rb['descripcion']) ?></td>
@@ -1133,7 +1189,6 @@
         <table class="tabla-panel" id="tablaDesbaneos">
           <thead>
             <tr>
-              <th>ID</th>
               <th>Administrador Responsable</th>
               <th>Evento</th>
               <th>Detalle del Levantamiento</th>
@@ -1145,7 +1200,7 @@
           <tbody>
             <?php if (empty($registrosDesbaneos)): ?>
               <tr>
-                <td colspan="7" style="text-align:center; padding:2.5rem; color:#64748b;">
+                <td colspan="6" style="text-align:center; padding:2.5rem; color:#64748b;">
                   No se registran desbaneos en la bitácora del sistema aún.
                 </td>
               </tr>
@@ -1158,7 +1213,7 @@
                     $fechaGrupoDesbaneo = $dia;
               ?>
                 <tr class="fila-separador-fecha" data-fecha="<?= e($dia) ?>">
-                  <td colspan="7" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:9px 16px;">
+                  <td colspan="6" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:9px 16px;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                       <span style="font-weight:800; font-size:13px; color:#1e40af;">
                         <?= formatoFechaGrupo($dia) ?>
@@ -1181,7 +1236,6 @@
                 </tr>
               <?php endif; ?>
                 <tr class="fila-dato-fecha" data-fecha="<?= e($dia) ?>">
-                  <td>#<?= (int) $rd['id'] ?></td>
                   <td>
                     <strong><?= e($rd['admin_nombre'] ?? 'Administrador') ?></strong>
                   </td>
@@ -1351,7 +1405,6 @@
         <table class="tabla-panel" id="tablaLogsAdmin">
           <thead>
             <tr>
-              <th>ID</th>
               <th>Administrador</th>
               <th>Tipo de Evento</th>
               <th>Título de la Acción</th>
@@ -1364,7 +1417,7 @@
           <tbody>
             <?php if (empty($registrosAdmin)): ?>
               <tr>
-                <td colspan="8" style="text-align:center; padding:2.5rem; color:#64748b;">No hay eventos registrados en la bitácora todavía.</td>
+                <td colspan="7" style="text-align:center; padding:2.5rem; color:#64748b;">No hay eventos registrados en la bitácora todavía.</td>
               </tr>
             <?php else: ?>
               <?php 
@@ -1375,7 +1428,7 @@
                     $fechaGrupoLogs = $dia;
               ?>
                 <tr class="fila-separador-fecha" data-fecha="<?= e($dia) ?>">
-                  <td colspan="8" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:9px 16px;">
+                  <td colspan="7" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:9px 16px;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                       <span style="font-weight:800; font-size:13px; color:#1e40af;">
                         <?= formatoFechaGrupo($dia) ?>
@@ -1408,9 +1461,8 @@
                   elseif ($tipoEv === 'verificacion') $badgeClase = 'badge-evento-verificacion';
                 ?>
                 <tr class="fila-dato-fecha" data-fecha="<?= e($dia) ?>">
-                  <td>#<?= (int) $ra['id'] ?></td>
                   <td>
-                    <strong><?= e($ra['admin_nombre'] ?? (!empty($ra['admin_id']) ? "Admin #{$ra['admin_id']}" : 'Sistema Vantia')) ?></strong>
+                    <strong><?= e($ra['admin_nombre'] ?? (!empty($ra['admin_id']) ? 'Administrador' : 'Sistema Vantia')) ?></strong>
                   </td>
                   <td>
                     <span class="badge-evento <?= $badgeClase ?>">
@@ -1469,7 +1521,6 @@
         <table class="tabla-panel" id="tablaAtencionClienteAdmin">
           <thead>
             <tr>
-              <th>ID</th>
               <th>Remitente</th>
               <th>Correo Gmail</th>
               <th>Tipo de Usuario</th>
@@ -1483,7 +1534,7 @@
           <tbody>
             <?php if (empty($mensajesSoporte)): ?>
               <tr>
-                <td colspan="9" style="text-align:center; padding:2.5rem; color:#64748b;">No hay mensajes o correos de Atención al Cliente registrados todavía.</td>
+                <td colspan="8" style="text-align:center; padding:2.5rem; color:#64748b;">No hay mensajes o correos de Atención al Cliente registrados todavía.</td>
               </tr>
             <?php else: ?>
               <?php 
@@ -1494,7 +1545,7 @@
                     $fechaGrupoSoporteAdmin = $dia;
               ?>
                 <tr class="fila-separador-fecha" data-fecha="<?= e($dia) ?>">
-                  <td colspan="9" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:9px 16px;">
+                  <td colspan="8" style="background:#f1f5f9; border-top:2px solid #cbd5e1; border-bottom:1px solid #cbd5e1; padding:9px 16px;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                       <span style="font-weight:800; font-size:13px; color:#1e40af;">
                         <?= formatoFechaGrupo($dia) ?>
@@ -1514,7 +1565,6 @@
                 </tr>
               <?php endif; ?>
                 <tr class="fila-dato-fecha" data-fecha="<?= e($dia) ?>">
-                  <td>#<?= (int) $ms['id'] ?></td>
                   <td>
                     <strong><?= e($ms['nombre']) ?></strong>
                   </td>
@@ -1573,6 +1623,99 @@
                           </button>
                         </form>
                       <?php endif; ?>
+                    </div>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            <?php endif; ?>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="reg-eliminadas" class="tab-panel-reg">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.2rem; flex-wrap:wrap; gap:0.5rem;">
+        <div>
+          <h3 style="margin:0; font-size:1.25rem; color:#0f172a;">Cuentas Eliminadas (Eliminación Definitiva en 30 Días)</h3>
+          <p class="texto-suave" style="font-size:13.5px; margin:3px 0 0 0;">Cuentas con acceso suspendido programadas para borrarse definitivamente al cumplirse 30 días. Puedes restaurarlas antes del plazo o eliminarlas de inmediato.</p>
+        </div>
+        <span class="total-badge" style="background:#fee2e2; color:#991b1b;"><?= count($cuentasEliminadasPendientes ?? []) ?> pendiente(s)</span>
+      </div>
+
+      <div class="tabla-contenedor">
+        <table class="tabla-panel" id="tablaCuentasEliminadas30">
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Nombre / Cuenta</th>
+              <th>Contacto</th>
+              <th>Enviado el</th>
+              <th>Eliminación Definitiva (30 días)</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php if (empty($cuentasEliminadasPendientes)): ?>
+              <tr>
+                <td colspan="6" style="text-align:center; padding:2.5rem; color:#64748b;">
+                  No hay cuentas pendientes de eliminación definitiva en los próximos 30 días.
+                </td>
+              </tr>
+            <?php else: ?>
+              <?php foreach ($cuentasEliminadasPendientes as $ce): ?>
+                <?php
+                  $diasRestantes = (int) ($ce['dias_restantes'] ?? 0);
+                  $tipoEntidad = $ce['entidad_tipo'] ?? 'mayor';
+                ?>
+                <tr>
+                  <td>
+                    <?php if ($tipoEntidad === 'menor'): ?>
+                      <span class="badge-menor" style="background:#e0e7ff; color:#3730a3; font-weight:700;">Menor (16-17)</span>
+                    <?php elseif ($tipoEntidad === 'mayor'): ?>
+                      <span class="badge-menor" style="background:#f1f5f9; color:#1e293b; font-weight:700;">Mayor (18+)</span>
+                    <?php elseif ($tipoEntidad === 'empresa'): ?>
+                      <span class="badge-menor" style="background:#dbeafe; color:#1e40af; font-weight:700;">Empresa</span>
+                    <?php else: ?>
+                      <span class="badge-menor" style="background:#fef3c7; color:#92400e; font-weight:700;">Emprendimiento</span>
+                    <?php endif; ?>
+                  </td>
+                  <td>
+                    <strong><?= e($ce['nombre']) ?></strong>
+                    <div style="font-size:11.5px; color:#64748b;">ID #<?= (int) $ce['entidad_id'] ?> · <?= e($ce['admin_nombre'] ? 'Por ' . $ce['admin_nombre'] : 'Admin') ?></div>
+                  </td>
+                  <td>
+                    <?php if (!empty($ce['correo'])): ?>
+                      <div><a href="mailto:<?= e($ce['correo']) ?>" class="enlace-contacto"><?= e($ce['correo']) ?></a></div>
+                    <?php endif; ?>
+                    <?php if (!empty($ce['telefono'])): ?>
+                      <div style="font-size:11.5px; color:#64748b;">Tel: <?= e($ce['telefono']) ?></div>
+                    <?php endif; ?>
+                  </td>
+                  <td style="font-size:12px; color:#64748b; white-space:nowrap;">
+                    <?= !empty($ce['creado_en']) ? date('d/m/Y · H:i', strtotime($ce['creado_en'])) : '-' ?>
+                  </td>
+                  <td>
+                    <span class="badge" style="background:#fee2e2; color:#991b1b; font-weight:700;">
+                      En <?= $diasRestantes ?> día(s)
+                    </span>
+                    <div style="font-size:11.5px; color:#64748b; margin-top:3px;">
+                      Fecha límite: <?= !empty($ce['fecha_eliminacion_programada']) ? date('d/m/Y', strtotime($ce['fecha_eliminacion_programada'])) : '-' ?>
+                    </div>
+                  </td>
+                  <td>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                      <form action="index.php?pagina=restaurar_cuenta_eliminada" method="post" style="display:inline;" onsubmit="return confirm('¿Deseas recuperar la cuenta «<?= e(addslashes($ce['nombre'])) ?>» y cancelar su eliminación?');">
+                        <input type="hidden" name="eliminacion_id" value="<?= (int) $ce['id'] ?>">
+                        <button type="submit" class="boton-sm" style="background:#10b981; color:#ffffff; font-weight:700;">
+                          Recuperar cuenta
+                        </button>
+                      </form>
+                      <form action="index.php?pagina=eliminar_cuenta_definitiva" method="post" style="display:inline;" onsubmit="return confirm('¿Eliminar DEFINITIVAMENTE la cuenta «<?= e(addslashes($ce['nombre'])) ?>» sin esperar los 30 días? Esta acción no se puede deshacer.');">
+                        <input type="hidden" name="eliminacion_id" value="<?= (int) $ce['id'] ?>">
+                        <button type="submit" class="boton-sm" style="background:#dc2626; color:#ffffff; font-weight:700;">
+                          Eliminar ahora
+                        </button>
+                      </form>
                     </div>
                   </td>
                 </tr>
@@ -1731,7 +1874,8 @@ window.addEventListener('DOMContentLoaded', function() {
       '#reg-desbaneos': 'reg-desbaneos',
       '#reg-nuevos': 'reg-nuevos',
       '#reg-adminlogs': 'reg-adminlogs',
-      '#reg-soporte': 'reg-soporte'
+      '#reg-soporte': 'reg-soporte',
+      '#reg-eliminadas': 'reg-eliminadas'
     };
 
     if (mapaHash[hash]) {

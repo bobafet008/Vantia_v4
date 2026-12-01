@@ -12,9 +12,17 @@ class Tutor
     private function asegurarColumnas()
     {
         try {
+            $colPat = $this->conexion->query("SHOW COLUMNS FROM tutores LIKE 'ap_paterno'")->fetch();
+            if (!$colPat) {
+                $this->conexion->exec("ALTER TABLE tutores ADD COLUMN ap_paterno VARCHAR(15) NOT NULL DEFAULT '' AFTER nombre");
+            }
+            $colMat = $this->conexion->query("SHOW COLUMNS FROM tutores LIKE 'ap_materno'")->fetch();
+            if (!$colMat) {
+                $this->conexion->exec("ALTER TABLE tutores ADD COLUMN ap_materno VARCHAR(15) NOT NULL DEFAULT '' AFTER ap_paterno");
+            }
             $colCi = $this->conexion->query("SHOW COLUMNS FROM tutores LIKE 'ci'")->fetch();
             if (!$colCi) {
-                $this->conexion->exec("ALTER TABLE tutores ADD COLUMN ci VARCHAR(15) NULL AFTER nombre");
+                $this->conexion->exec("ALTER TABLE tutores ADD COLUMN ci VARCHAR(15) NULL AFTER ap_materno");
             }
             $colCorreo = $this->conexion->query("SHOW COLUMNS FROM tutores LIKE 'correo'")->fetch();
             if (!$colCorreo) {
@@ -25,14 +33,16 @@ class Tutor
         }
     }
 
-    public function crear($usuarioMenId, $nombre, $telefono, $relacion = 'Tutor legal', $ci = null, $correo = null)
+    public function crear($usuarioMenId, $nombre, $telefono, $relacion = 'Tutor legal', $ci = null, $correo = null, $apPaterno = '', $apMaterno = '')
     {
         $this->asegurarColumnas();
         try {
-            $sql = 'INSERT INTO tutores (usuario_men_id, nombre, ci, correo, telefono, relacion)
-                    VALUES (:usuario_men_id, :nombre, :ci, :correo, :telefono, :relacion)
+            $sql = 'INSERT INTO tutores (usuario_men_id, nombre, ap_paterno, ap_materno, ci, correo, telefono, relacion)
+                    VALUES (:usuario_men_id, :nombre, :ap_paterno, :ap_materno, :ci, :correo, :telefono, :relacion)
                     ON DUPLICATE KEY UPDATE
                         nombre = VALUES(nombre),
+                        ap_paterno = VALUES(ap_paterno),
+                        ap_materno = VALUES(ap_materno),
                         ci = VALUES(ci),
                         correo = VALUES(correo),
                         telefono = VALUES(telefono),
@@ -41,6 +51,8 @@ class Tutor
             return $consulta->execute([
                 'usuario_men_id' => (int) $usuarioMenId,
                 'nombre'         => $nombre,
+                'ap_paterno'     => $apPaterno,
+                'ap_materno'     => $apMaterno,
                 'ci'             => $ci ?: null,
                 'correo'         => $correo ?: null,
                 'telefono'       => $telefono,

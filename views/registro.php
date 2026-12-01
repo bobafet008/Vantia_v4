@@ -54,11 +54,11 @@ $roeActual = $form['roe_actual'] ?? $form['roe'] ?? 'uploads/roe/roe_default.png
           <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px;">
             <div>
               <label for="apellido_paterno" style="margin-top:0;">Apellido paterno *</label>
-              <input id="apellido_paterno" name="apellido_paterno" type="text" required maxlength="60" value="<?= e($form['apellido_paterno'] ?? '') ?>" placeholder="Ej. Pérez" style="margin-bottom:0;">
+              <input id="apellido_paterno" name="apellido_paterno" type="text" required maxlength="15" value="<?= e($form['apellido_paterno'] ?? '') ?>" placeholder="Ej. Pérez" style="margin-bottom:0;">
             </div>
             <div>
               <label for="apellido_materno" style="margin-top:0;">Apellido materno</label>
-              <input id="apellido_materno" name="apellido_materno" type="text" maxlength="60" value="<?= e($form['apellido_materno'] ?? '') ?>" placeholder="Ej. Gómez" style="margin-bottom:0;">
+              <input id="apellido_materno" name="apellido_materno" type="text" maxlength="15" value="<?= e($form['apellido_materno'] ?? '') ?>" placeholder="Ej. Gómez" style="margin-bottom:0;">
             </div>
           </div>
         </div>
@@ -160,7 +160,18 @@ $roeActual = $form['roe_actual'] ?? $form['roe'] ?? 'uploads/roe/roe_default.png
           </div>
 
           <label for="tutor_nombre">Nombre del padre, madre o tutor *</label>
-          <input id="tutor_nombre" name="tutor_nombre" type="text" maxlength="100" value="<?= e($form['tutor_nombre'] ?? '') ?>" placeholder="Nombre completo del tutor">
+          <input id="tutor_nombre" name="tutor_nombre" type="text" maxlength="30" value="<?= e($form['tutor_nombre'] ?? '') ?>" placeholder="Nombre(s) del tutor">
+
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin-bottom:8px;">
+            <div>
+              <label for="tutor_ap_paterno" style="margin-top:0;">Apellido paterno del tutor *</label>
+              <input id="tutor_ap_paterno" name="tutor_ap_paterno" type="text" maxlength="15" value="<?= e($form['tutor_ap_paterno'] ?? '') ?>" placeholder="Ej. Pérez" style="margin-bottom:0;">
+            </div>
+            <div>
+              <label for="tutor_ap_materno" style="margin-top:0;">Apellido materno del tutor</label>
+              <input id="tutor_ap_materno" name="tutor_ap_materno" type="text" maxlength="15" value="<?= e($form['tutor_ap_materno'] ?? '') ?>" placeholder="Ej. Gómez" style="margin-bottom:0;">
+            </div>
+          </div>
 
           <label for="tutor_ci">Número de Cédula de Identidad (C.I.) del tutor *</label>
           <input id="tutor_ci" name="tutor_ci" type="text" maxlength="30" value="<?= e($form['tutor_ci'] ?? '') ?>" placeholder="Ej. 12345678 LP o documento de identidad">
@@ -343,6 +354,7 @@ document.addEventListener('DOMContentLoaded', function() {
   const alertaMenor16 = document.getElementById('alertaMenor16');
   const btnCrearCuenta = document.getElementById('btnCrearCuenta');
   const inputTutorNombre = document.getElementById('tutor_nombre');
+  const inputTutorApPaterno = document.getElementById('tutor_ap_paterno');
   const inputTutorCi = document.getElementById('tutor_ci');
   const inputTutorCorreo = document.getElementById('tutor_correo');
   const inputTutorTel = document.getElementById('tutor_telefono');
@@ -368,6 +380,7 @@ document.addEventListener('DOMContentLoaded', function() {
       alertaMenor16.style.display = 'none';
       seccionTutor.style.display = 'none';
       inputTutorNombre.required = false;
+      if (inputTutorApPaterno) inputTutorApPaterno.required = false;
       if (inputTutorCi) inputTutorCi.required = false;
       if (inputTutorCorreo) inputTutorCorreo.required = false;
       inputTutorTel.required = false;
@@ -384,6 +397,7 @@ document.addEventListener('DOMContentLoaded', function() {
       alertaMenor16.style.display = 'block';
       seccionTutor.style.display = 'none';
       inputTutorNombre.required = false;
+      if (inputTutorApPaterno) inputTutorApPaterno.required = false;
       if (inputTutorCi) inputTutorCi.required = false;
       if (inputTutorCorreo) inputTutorCorreo.required = false;
       inputTutorTel.required = false;
@@ -395,6 +409,7 @@ document.addEventListener('DOMContentLoaded', function() {
       alertaMenor16.style.display = 'block';
       seccionTutor.style.display = 'none';
       inputTutorNombre.required = false;
+      if (inputTutorApPaterno) inputTutorApPaterno.required = false;
       if (inputTutorCi) inputTutorCi.required = false;
       if (inputTutorCorreo) inputTutorCorreo.required = false;
       inputTutorTel.required = false;
@@ -405,6 +420,7 @@ document.addEventListener('DOMContentLoaded', function() {
       alertaMenor16.style.display = 'none';
       seccionTutor.style.display = 'block';
       inputTutorNombre.required = true;
+      if (inputTutorApPaterno) inputTutorApPaterno.required = true;
       if (inputTutorCi) inputTutorCi.required = true;
       if (inputTutorCorreo) inputTutorCorreo.required = true;
       inputTutorTel.required = true;
@@ -415,6 +431,7 @@ document.addEventListener('DOMContentLoaded', function() {
       alertaMenor16.style.display = 'none';
       seccionTutor.style.display = 'none';
       inputTutorNombre.required = false;
+      if (inputTutorApPaterno) inputTutorApPaterno.required = false;
       if (inputTutorCi) inputTutorCi.required = false;
       if (inputTutorCorreo) inputTutorCorreo.required = false;
       inputTutorTel.required = false;

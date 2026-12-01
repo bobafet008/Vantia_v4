@@ -394,6 +394,11 @@ class HomeController
         require_once __DIR__ . '/../Models/Tutor.php';
         require_once __DIR__ . '/../Models/UsuarioAdmin.php';
         require_once __DIR__ . '/../Models/RegistroAdmin.php';
+        require_once __DIR__ . '/../Models/CuentaEliminada.php';
+
+        $modeloEliminadas = new CuentaEliminada($conexion);
+        $modeloEliminadas->purgarVencidas();
+        $cuentasEliminadasPendientes = $modeloEliminadas->obtenerPendientes();
 
         $modeloMay = new UsuarioMay($conexion);
         $modeloMen = new UsuarioMen($conexion);
@@ -498,6 +503,7 @@ class HomeController
             'totalCandidatos' => $totalCandidatos,
             'totalUsuariosGlobal' => $totalUsuariosGlobal,
             'cuentasBaneadas' => $cuentasBaneadas,
+            'cuentasEliminadasPendientes' => $cuentasEliminadasPendientes,
             'nuevosUsuarios' => $nuevosUsuarios,
             'registrosAdmin' => $registrosAdmin,
             'registrosBaneos' => $registrosBaneos,
@@ -584,6 +590,14 @@ class HomeController
         $registrosAdmin = $modeloRegistro->obtenerUltimos(150);
         $registrosBaneos = $modeloRegistro->obtenerUltimos(60, 'baneo');
         $registrosDesbaneos = $modeloRegistro->obtenerUltimos(60, 'desbaneo');
+        $registrosEliminaciones = $conexion->query("
+            SELECT r.*, ua.nombre AS admin_nombre
+            FROM registros_admin r
+            LEFT JOIN usuarios_admin ua ON ua.id = r.admin_id
+            WHERE r.titulo LIKE 'Eliminaci%'
+            ORDER BY r.fecha_registro DESC
+            LIMIT 100
+        ")->fetchAll(PDO::FETCH_ASSOC);
         $totalRegistrosEventos = (int) $conexion->query('SELECT COUNT(*) FROM registros_admin')->fetchColumn();
 
         
@@ -611,6 +625,7 @@ class HomeController
             'registrosAdmin' => $registrosAdmin,
             'registrosBaneos' => $registrosBaneos,
             'registrosDesbaneos' => $registrosDesbaneos,
+            'registrosEliminaciones' => $registrosEliminaciones,
             'totalRegistrosEventos' => $totalRegistrosEventos,
             'nuevosUltimos7Dias' => $nuevosUltimos7Dias,
             'empresasVerificadas' => $empresasVerificadas,
@@ -709,6 +724,101 @@ class HomeController
             'error'                      => $_SESSION['admin_error'] ?? '',
         ]);
         unset($_SESSION['admin_exito'], $_SESSION['admin_error']);
+    }
+
+    public function panelEmpleos()
+    {
+        if (empty($_SESSION['usuario_id']) || ($_SESSION['tipo'] ?? '') !== 'admin') {
+            accesoDenegado('Este panel es de uso exclusivo para Administradores de la plataforma Vantia. Tu cuenta actual no cuenta con privilegios administrativos.', 'Registros de Empleos');
+        }
+
+        require __DIR__ . '/../../config/database.php';
+
+        $empleos = $conexion->query(
+            "SELECT e.*,
+                    emp.nombre AS empresa_nombre,
+                    emp.correo AS empresa_correo,
+                    emp.tipo_cuenta,
+                    emp.verificada AS empresa_verificada,
+                    empr.nombre AS emprendimiento_nombre,
+                    empr.verificado AS emprendimiento_verificado,
+                    (SELECT COUNT(*) FROM postulaciones p WHERE p.empleo_id = e.id) AS total_postulaciones
+             FROM empleos e
+             LEFT JOIN empresas emp ON emp.id = e.empresa_id
+             LEFT JOIN emprendimientos empr ON empr.id = e.emprendimiento_id
+             ORDER BY e.creado_en DESC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $totalEmpleos = count($empleos);
+        $totalActivos = 0;
+        $totalDesactivos = 0;
+        $totalPostulaciones = 0;
+
+        foreach ($empleos as $emp) {
+            if ((int) ($emp['activo'] ?? 0) === 1) {
+                $totalActivos++;
+            } else {
+                $totalDesactivos++;
+            }
+            $totalPostulaciones += (int) ($emp['total_postulaciones'] ?? 0);
+        }
+
+        vista('panel_empleos', [
+            'empleos' => $empleos,
+            'totalEmpleos' => $totalEmpleos,
+            'totalActivos' => $totalActivos,
+            'totalDesactivos' => $totalDesactivos,
+            'totalPostulaciones' => $totalPostulaciones,
+            'exito' => $_SESSION['admin_exito'] ?? '',
+            'error' => $_SESSION['admin_error'] ?? '',
+        ]);
+        unset($_SESSION['admin_exito'], $_SESSION['admin_error']);
+    }
+
+    public function alternarEmpleoAdmin()
+    {
+        if (empty($_SESSION['usuario_id']) || ($_SESSION['tipo'] ?? '') !== 'admin') {
+            accesoDenegado('Acción reservada exclusivamente para el Administrador del sistema.', 'Registros de Empleos');
+        }
+
+        $empleoId = (int) ($_POST['empleo_id'] ?? 0);
+
+        if ($empleoId > 0) {
+            require __DIR__ . '/../../config/database.php';
+            require_once __DIR__ . '/../Models/RegistroAdmin.php';
+
+            $stmtInfo = $conexion->prepare('SELECT id, titulo, activo FROM empleos WHERE id = ? LIMIT 1');
+            $stmtInfo->execute([$empleoId]);
+            $empleo = $stmtInfo->fetch(PDO::FETCH_ASSOC);
+
+            if ($empleo) {
+                $nuevoActivo = ((int) ($empleo['activo'] ?? 0) === 1) ? 0 : 1;
+                $stmtUpd = $conexion->prepare('UPDATE empleos SET activo = ? WHERE id = ?');
+                $stmtUpd->execute([$nuevoActivo, $empleoId]);
+
+                $estadoTxt = $nuevoActivo === 1 ? 'Activo' : 'Desactivo';
+
+                try {
+                    $modeloRegistro = new RegistroAdmin($conexion);
+                    $modeloRegistro->registrar(
+                        (int) $_SESSION['usuario_id'],
+                        'empleo',
+                        'Cambio de Estado de Empleo',
+                        "Empleo '{$empleo['titulo']}' (#$empleoId) cambiado a estado $estadoTxt",
+                        "Empleo #$empleoId",
+                        null,
+                        ['empleo_id' => $empleoId, 'activo' => $nuevoActivo]
+                    );
+                } catch (Exception $e) {}
+
+                $_SESSION['admin_exito'] = "El empleo \"{$empleo['titulo']}\" ahora está $estadoTxt.";
+            } else {
+                $_SESSION['admin_error'] = 'No se encontró el empleo solicitado.';
+            }
+        }
+
+        header('Location: index.php?pagina=panel_empleos');
+        exit;
     }
 
     public function pdfReporteDiario()
@@ -960,14 +1070,25 @@ class HomeController
 
         if ($id > 0) {
             require __DIR__ . '/../../config/database.php';
-            require_once __DIR__ . '/../Models/Emprendimiento.php';
-            require_once __DIR__ . '/../Models/Empresa.php';
+            require_once __DIR__ . '/../Models/CuentaEliminada.php';
             require_once __DIR__ . '/../Models/RegistroAdmin.php';
 
-            $modEmp = new Emprendimiento($conexion);
-            $modEmp->eliminar($id);
-            $modEmpresa = new Empresa($conexion);
-            $modEmpresa->eliminar($id);
+            $stmtEmprInfo = $conexion->prepare('SELECT nombre, correo, telefono FROM emprendimientos WHERE id = ? LIMIT 1');
+            $stmtEmprInfo->execute([$id]);
+            $emprInfo = $stmtEmprInfo->fetch(PDO::FETCH_ASSOC);
+            $nombreCuenta = $emprInfo['nombre'] ?? "Emprendimiento #$id";
+            $afectadoTxt = !empty($emprInfo['correo']) ? $emprInfo['correo'] : $nombreCuenta;
+
+            $modeloEliminadas = new CuentaEliminada($conexion);
+            $modeloEliminadas->programar(
+                'emprendimiento',
+                $id,
+                'emprendimientos',
+                $nombreCuenta,
+                $emprInfo['correo'] ?? null,
+                $emprInfo['telefono'] ?? null,
+                (int) $_SESSION['usuario_id']
+            );
 
             try {
                 $modeloRegistro = new RegistroAdmin($conexion);
@@ -975,12 +1096,12 @@ class HomeController
                     (int) $_SESSION['usuario_id'],
                     'accion_admin',
                     'Eliminación de Emprendimiento',
-                    "Emprendimiento ID $id y sus vacantes han sido eliminados",
-                    "ID $id"
+                    "Emprendimiento ID $id programado para eliminación en 30 días",
+                    $afectadoTxt
                 );
             } catch (Exception $e) {}
 
-            $_SESSION['admin_exito'] = 'El emprendimiento y sus vacantes asociadas han sido eliminados.';
+            $_SESSION['admin_exito'] = 'El emprendimiento fue enviado a Cuentas Eliminadas y se eliminará definitivamente en 30 días.';
         }
 
         header('Location: index.php?pagina=panel_admin');
@@ -997,14 +1118,25 @@ class HomeController
 
         if ($empresaId > 0) {
             require __DIR__ . '/../../config/database.php';
-            require_once __DIR__ . '/../Models/Empresa.php';
-            require_once __DIR__ . '/../Models/Emprendimiento.php';
+            require_once __DIR__ . '/../Models/CuentaEliminada.php';
             require_once __DIR__ . '/../Models/RegistroAdmin.php';
 
-            $modelo = new Empresa($conexion);
-            $modelo->eliminar($empresaId);
-            $modEmp = new Emprendimiento($conexion);
-            $modEmp->eliminar($empresaId);
+            $stmtEmpInfo = $conexion->prepare('SELECT nombre, correo, telefono FROM empresas WHERE id = ? LIMIT 1');
+            $stmtEmpInfo->execute([$empresaId]);
+            $empInfo = $stmtEmpInfo->fetch(PDO::FETCH_ASSOC);
+            $nombreCuenta = $empInfo['nombre'] ?? "Empresa #$empresaId";
+            $afectadoTxt = !empty($empInfo['correo']) ? $empInfo['correo'] : $nombreCuenta;
+
+            $modeloEliminadas = new CuentaEliminada($conexion);
+            $modeloEliminadas->programar(
+                'empresa',
+                $empresaId,
+                'empresas',
+                $nombreCuenta,
+                $empInfo['correo'] ?? null,
+                $empInfo['telefono'] ?? null,
+                (int) $_SESSION['usuario_id']
+            );
 
             try {
                 $modeloRegistro = new RegistroAdmin($conexion);
@@ -1012,12 +1144,12 @@ class HomeController
                     (int) $_SESSION['usuario_id'],
                     'accion_admin',
                     'Eliminación de Empresa',
-                    "Empresa ID $empresaId y sus vacantes asociadas han sido eliminadas",
-                    "ID $empresaId"
+                    "Empresa ID $empresaId programada para eliminación en 30 días",
+                    $afectadoTxt
                 );
             } catch (Exception $e) {}
 
-            $_SESSION['admin_exito'] = 'La empresa o emprendimiento y sus ofertas asociadas han sido eliminadas.';
+            $_SESSION['admin_exito'] = 'La empresa fue enviada a Cuentas Eliminadas y se eliminará definitivamente en 30 días.';
         }
 
         header('Location: index.php?pagina=panel_admin');
@@ -1036,12 +1168,27 @@ class HomeController
 
         if ($usuarioId > 0) {
             require __DIR__ . '/../../config/database.php';
+            require_once __DIR__ . '/../Models/CuentaEliminada.php';
             require_once __DIR__ . '/../Models/RegistroAdmin.php';
 
+            $modeloEliminadas = new CuentaEliminada($conexion);
+
             if ($tabla === 'usuarios_men') {
-                require_once __DIR__ . '/../Models/UsuarioMen.php';
-                $modelo = new UsuarioMen($conexion);
-                $modelo->eliminar($usuarioId);
+                $stmtUsrInfo = $conexion->prepare('SELECT nombre, correo, telefono FROM usuarios_men WHERE id = ? LIMIT 1');
+                $stmtUsrInfo->execute([$usuarioId]);
+                $usrInfo = $stmtUsrInfo->fetch(PDO::FETCH_ASSOC);
+                $nombreCuenta = $usrInfo['nombre'] ?? "Usuario Menor #$usuarioId";
+                $afectadoTxt = !empty($usrInfo['correo']) ? $usrInfo['correo'] : $nombreCuenta;
+
+                $modeloEliminadas->programar(
+                    'menor',
+                    $usuarioId,
+                    'usuarios_men',
+                    $nombreCuenta,
+                    $usrInfo['correo'] ?? null,
+                    $usrInfo['telefono'] ?? null,
+                    (int) $_SESSION['usuario_id']
+                );
 
                 try {
                     $modeloRegistro = new RegistroAdmin($conexion);
@@ -1049,19 +1196,31 @@ class HomeController
                         (int) $_SESSION['usuario_id'],
                         'accion_admin',
                         'Eliminación de Usuario Menor',
-                        "Usuario menor ID $usuarioId ha sido eliminado del sistema",
-                        "ID $usuarioId"
+                        "Usuario menor ID $usuarioId programado para eliminación en 30 días",
+                        $afectadoTxt
                     );
                 } catch (Exception $e) {}
 
-                $_SESSION['admin_exito'] = 'El joven menor de edad ha sido eliminado del sistema.';
+                $_SESSION['admin_exito'] = 'El usuario menor fue enviado a Cuentas Eliminadas y se eliminará definitivamente en 30 días.';
             } else {
                 if ($usuarioId === $miId) {
                     $_SESSION['admin_error'] = 'No puedes eliminar tu propia cuenta de administrador.';
                 } else {
-                    require_once __DIR__ . '/../Models/UsuarioMay.php';
-                    $modelo = new UsuarioMay($conexion);
-                    $modelo->eliminar($usuarioId);
+                    $stmtUsrInfo = $conexion->prepare('SELECT nombre, correo, telefono FROM usuarios_may WHERE id = ? LIMIT 1');
+                    $stmtUsrInfo->execute([$usuarioId]);
+                    $usrInfo = $stmtUsrInfo->fetch(PDO::FETCH_ASSOC);
+                    $nombreCuenta = $usrInfo['nombre'] ?? "Usuario Mayor #$usuarioId";
+                    $afectadoTxt = !empty($usrInfo['correo']) ? $usrInfo['correo'] : $nombreCuenta;
+
+                    $modeloEliminadas->programar(
+                        'mayor',
+                        $usuarioId,
+                        'usuarios_may',
+                        $nombreCuenta,
+                        $usrInfo['correo'] ?? null,
+                        $usrInfo['telefono'] ?? null,
+                        (int) $_SESSION['usuario_id']
+                    );
 
                     try {
                         $modeloRegistro = new RegistroAdmin($conexion);
@@ -1069,17 +1228,93 @@ class HomeController
                             (int) $_SESSION['usuario_id'],
                             'accion_admin',
                             'Eliminación de Usuario Mayor',
-                            "Usuario mayor ID $usuarioId ha sido eliminado del sistema",
-                            "ID $usuarioId"
+                            "Usuario mayor ID $usuarioId programado para eliminación en 30 días",
+                            $afectadoTxt
                         );
                     } catch (Exception $e) {}
 
-                    $_SESSION['admin_exito'] = 'El usuario ha sido eliminado correctamente del sistema.';
+                    $_SESSION['admin_exito'] = 'El usuario fue enviado a Cuentas Eliminadas y se eliminará definitivamente en 30 días.';
                 }
             }
         }
 
         header('Location: index.php?pagina=panel_admin');
+        exit;
+    }
+
+    public function restaurarCuentaEliminada()
+    {
+        if (empty($_SESSION['usuario_id']) || ($_SESSION['tipo'] ?? '') !== 'admin') {
+            accesoDenegado('Acción reservada exclusivamente para el Administrador del sistema.', 'Panel de Administración');
+        }
+
+        $id = (int) ($_POST['eliminacion_id'] ?? 0);
+
+        if ($id > 0) {
+            require __DIR__ . '/../../config/database.php';
+            require_once __DIR__ . '/../Models/CuentaEliminada.php';
+            require_once __DIR__ . '/../Models/RegistroAdmin.php';
+
+            $modeloEliminadas = new CuentaEliminada($conexion);
+            $restaurada = $modeloEliminadas->restaurar($id);
+
+            if ($restaurada) {
+                try {
+                    $modeloRegistro = new RegistroAdmin($conexion);
+                    $modeloRegistro->registrar(
+                        (int) $_SESSION['usuario_id'],
+                        'desbaneo',
+                        'Restauración de Cuenta',
+                        "Se restauró la cuenta '{$restaurada['nombre']}' antes de su eliminación",
+                        $restaurada['correo'] ?? $restaurada['nombre']
+                    );
+                } catch (Exception $e) {}
+
+                $_SESSION['admin_exito'] = "La cuenta \"{$restaurada['nombre']}\" ha sido restaurada correctamente.";
+            } else {
+                $_SESSION['admin_error'] = 'No se encontró la cuenta en la lista de eliminaciones pendientes.';
+            }
+        }
+
+        header('Location: index.php?pagina=panel_admin#seccionCuentasEliminadas');
+        exit;
+    }
+
+    public function eliminarCuentaDefinitiva()
+    {
+        if (empty($_SESSION['usuario_id']) || ($_SESSION['tipo'] ?? '') !== 'admin') {
+            accesoDenegado('Acción reservada exclusivamente para el Administrador del sistema.', 'Panel de Administración');
+        }
+
+        $id = (int) ($_POST['eliminacion_id'] ?? 0);
+
+        if ($id > 0) {
+            require __DIR__ . '/../../config/database.php';
+            require_once __DIR__ . '/../Models/CuentaEliminada.php';
+            require_once __DIR__ . '/../Models/RegistroAdmin.php';
+
+            $modeloEliminadas = new CuentaEliminada($conexion);
+            $eliminada = $modeloEliminadas->eliminarDefinitivamente($id);
+
+            if ($eliminada) {
+                try {
+                    $modeloRegistro = new RegistroAdmin($conexion);
+                    $modeloRegistro->registrar(
+                        (int) $_SESSION['usuario_id'],
+                        'accion_admin',
+                        'Eliminación Definitiva',
+                        "Se eliminó definitivamente la cuenta '{$eliminada['nombre']}'",
+                        $eliminada['correo'] ?? $eliminada['nombre']
+                    );
+                } catch (Exception $e) {}
+
+                $_SESSION['admin_exito'] = "La cuenta \"{$eliminada['nombre']}\" fue eliminada definitivamente.";
+            } else {
+                $_SESSION['admin_error'] = 'No se encontró la cuenta pendiente de eliminación.';
+            }
+        }
+
+        header('Location: index.php?pagina=panel_admin#seccionCuentasEliminadas');
         exit;
     }
 
