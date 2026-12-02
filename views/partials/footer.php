@@ -7,5 +7,35 @@
     </div>
   </div>
 </footer>
+<?php if (!empty($_SESSION['usuario_id']) && ($_SESSION['tipo'] ?? '') !== 'admin'): ?>
+<script>
+(function() {
+  let verificando = false;
+  function comprobarEstadoCuenta() {
+    if (verificando) return;
+    verificando = true;
+    fetch('index.php?pagina=verificar_estado_sesion', {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store'
+    })
+      .then(function(res) { return res.ok ? res.json() : null; })
+      .then(function(data) {
+        if (data && data.suspendido) {
+          window.location.href = data.redirect || 'index.php?pagina=login';
+        }
+      })
+      .catch(function() {})
+      .finally(function() { verificando = false; });
+  }
+
+  setInterval(comprobarEstadoCuenta, 5000);
+  window.addEventListener('focus', comprobarEstadoCuenta);
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) comprobarEstadoCuenta();
+  });
+})();
+</script>
+<?php endif; ?>
 </body>
 </html>

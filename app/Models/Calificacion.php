@@ -18,7 +18,7 @@ class Calificacion
         $esEmprendimiento = $stmtEmp->fetchColumn();
         $emprendimientoId = $esEmprendimiento ? (int) $empresaId : null;
 
-        $sql = 'INSERT INTO calificaciones (empresa_id, emprendimiento_id, usuario_may_id, usuario_men_id, candidato_id, candidato_tipo, puntuacion, comentario, creado_en)
+        $sql = 'INSERT INTO calificaciones (empresa_id, emprendimiento_id, usuario_may_id, usuario_men_id, candidato_id, candidato_tipo, puntuacion, comentario, registrado)
                 VALUES (:empresa_id, :emprendimiento_id, :usuario_may_id, :usuario_men_id, :candidato_id, :candidato_tipo, :puntuacion, :comentario, NOW())
                 ON DUPLICATE KEY UPDATE
                     emprendimiento_id = VALUES(emprendimiento_id),
@@ -26,7 +26,7 @@ class Calificacion
                     usuario_men_id    = VALUES(usuario_men_id),
                     puntuacion        = VALUES(puntuacion),
                     comentario        = VALUES(comentario),
-                    creado_en         = NOW()';
+                    registrado        = NOW()';
         $consulta = $this->conexion->prepare($sql);
         return $consulta->execute([
             'empresa_id'        => (int) $empresaId,
@@ -69,7 +69,7 @@ class Calificacion
                 LEFT JOIN usuarios_may um ON (um.id = c.candidato_id AND c.candidato_tipo = "mayor")
                 LEFT JOIN usuarios_men un ON (un.id = c.candidato_id AND c.candidato_tipo = "menor")
                 WHERE c.empresa_id = :empresa_id
-                ORDER BY c.creado_en DESC';
+                ORDER BY c.registrado DESC';
         $consulta = $this->conexion->prepare($sql);
         $consulta->execute(['empresa_id' => (int) $empresaId]);
         return $consulta->fetchAll(PDO::FETCH_ASSOC);

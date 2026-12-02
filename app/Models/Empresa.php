@@ -101,7 +101,7 @@ class Empresa
 
     public function obtenerTodas()
     {
-        $sql = "SELECT * FROM empresas WHERE tipo_cuenta != 'emprendimiento' ORDER BY creada_en DESC";
+        $sql = "SELECT * FROM empresas WHERE tipo_cuenta != 'emprendimiento' ORDER BY registrado DESC";
         return $this->conexion->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 

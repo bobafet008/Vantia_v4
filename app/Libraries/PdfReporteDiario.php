@@ -383,7 +383,7 @@ class PdfReporteDiario
             $colorBorde = $esRespondido ? [0.05, 0.60, 0.40] : [0.88, 0.45, 0.05];
             $this->drawRect($this->marginLeft, $this->curY - $h, 3.5, $h, 'F', $colorBorde);
 
-            $hora = !empty($item['creado_en']) ? date('H:i:s', strtotime($item['creado_en'])) : '-';
+            $hora = !empty($item['registrado']) ? date('H:i:s', strtotime($item['registrado'])) : '-';
             $idRef = "#" . ($item['id'] ?? ($idx + 1));
             $nombre = $item['nombre'] ?? 'Usuario';
             $rol = $item['rol'] ?? 'Usuario';

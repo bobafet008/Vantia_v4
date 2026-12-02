@@ -4,7 +4,9 @@ class AuthController
     public function formulario()
     {
         $tipo = $_GET['tipo'] ?? '';
-        vista('login', ['tipo' => $tipo]);
+        $error = $_SESSION['login_error'] ?? '';
+        unset($_SESSION['login_error']);
+        vista('login', ['tipo' => $tipo, 'error' => $error]);
     }
 
     private function asegurarColumnaIntentos($conexion)
@@ -284,6 +286,17 @@ class AuthController
             session_destroy();
         }
         header('Location: index.php?pagina=inicio');
+        exit;
+    }
+
+    public function verificarEstadoSesion()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        $activa = !empty($_SESSION['usuario_id']);
+        echo json_encode([
+            'activa' => $activa,
+            'suspendido' => false,
+        ]);
         exit;
     }
 }

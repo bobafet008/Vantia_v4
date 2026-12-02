@@ -170,7 +170,7 @@
             <?php
               $fechaGrupoSoporte = null;
               foreach ($mensajesSoporte as $ms):
-                $dia = !empty($ms['creado_en']) ? date('Y-m-d', strtotime($ms['creado_en'])) : 'sin_fecha';
+                $dia = !empty($ms['registrado']) ? date('Y-m-d', strtotime($ms['registrado'])) : 'sin_fecha';
                 if ($dia !== $fechaGrupoSoporte):
                   $fechaGrupoSoporte = $dia;
             ?>
@@ -227,7 +227,7 @@
                   <?php endif; ?>
                 </td>
                 <td style="font-size:12px; color:#64748b; white-space:nowrap;">
-                  <?= date('H:i:s · d/m/Y', strtotime($ms['creado_en'])) ?>
+                  <?= date('H:i:s · d/m/Y', strtotime($ms['registrado'])) ?>
                 </td>
                 <td>
                   <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">

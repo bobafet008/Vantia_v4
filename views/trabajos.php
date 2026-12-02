@@ -72,17 +72,17 @@
           <?php endif; ?>
 
           <div class="trabajo-meta">
+            <?php if (!empty($empleo['coordenadas'])): ?>
+              <div
+                id="mapa-empleo-<?= (int) $empleo['id'] ?>"
+                class="mapa-leaflet-vista"
+                data-coordenadas="<?= e($empleo['coordenadas']) ?>"
+                data-titulo="<?= e($empleo['titulo']) ?>"
+                data-ubicacion="<?= e($empleo['ubicacion'] ?? '') ?>"
+                style="width: 100%; height: 220px; border-radius: 6px; border: 1px solid #cbd5e1; z-index: 1; margin-top: 6px;">
+              </div>
+            <?php endif; ?>
             <?php if (!empty($empleo['ubicacion'])): ?>
-              <div class="mt-3" style="width: 100%; height: 220px; overflow: hidden; border-radius: 6px;">
-        <iframe 
-            src="https://maps.google.com/maps?q=<?php echo urlencode($empleo['ubicacion']); ?>&z=15&output=embed" 
-            width="100%" 
-            height="220" 
-            style="border:0;" 
-            allowfullscreen="" 
-            loading="lazy">
-        </iframe>
-    </div>
               <span>Ubicación: <?= e($empleo['ubicacion']) ?></span>
             <?php endif; ?>
             <?php if (!empty($empleo['salario'])): ?>
@@ -117,6 +117,37 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+  if (typeof L !== 'undefined') {
+    document.querySelectorAll('.mapa-leaflet-vista').forEach(function(el) {
+      const coords = (el.getAttribute('data-coordenadas') || '').trim();
+      const match = coords.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+      if (!match) return;
+      const lat = parseFloat(match[1]);
+      const lng = parseFloat(match[2]);
+      const titulo = el.getAttribute('data-titulo') || 'Ubicación';
+      const ubicacion = el.getAttribute('data-ubicacion') || '';
+
+      const map = L.map(el.id).setView([lat, lng], 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+      }).addTo(map);
+
+      const marker = L.marker([lat, lng]).addTo(map);
+      if (titulo || ubicacion) {
+        const popupEl = document.createElement('div');
+        const strong = document.createElement('strong');
+        strong.textContent = titulo;
+        popupEl.appendChild(strong);
+        if (ubicacion) {
+          popupEl.appendChild(document.createElement('br'));
+          popupEl.appendChild(document.createTextNode(ubicacion));
+        }
+        marker.bindPopup(popupEl);
+      }
+    });
+  }
+
   const buscador = document.getElementById('buscadorEmpleos');
   const cards = document.querySelectorAll('.card-empleo');
 

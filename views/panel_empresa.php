@@ -25,6 +25,7 @@
       <div style="display:flex; gap:10px; margin-top:1rem; flex-wrap:wrap;">
         <a href="#nueva-vacante" class="boton boton-sm">+ Publicar nueva vacante</a>
         <a href="#postulantes" class="boton boton-sm boton-oscuro">Gestionar postulantes (<?= count($postulaciones ?? []) ?>)</a>
+        <a href="index.php?pagina=mi_usuario_empresa" class="boton boton-sm" style="background:#e0e7ff; color:#3730a3;">Mi Perfil</a>
         <a href="index.php?pagina=trabajos" class="boton boton-sm" style="background:#e2f5e8; color:#1f7a46;">Ver bolsa pública de empleos</a>
       </div>
     </div>
@@ -79,7 +80,7 @@
         <article class="trabajo" style="border-top:3px solid #10b981;">
           <div class="trabajo-header">
             <span class="badge-estado badge-contratado">Puntuación: <?= (int)$cal['puntuacion'] ?> / 5</span>
-            <span style="font-size:11px; color:var(--gris); margin-left:auto;"><?= date('d/m/Y', strtotime($cal['creado_en'])) ?></span>
+            <span style="font-size:11px; color:var(--gris); margin-left:auto;"><?= date('d/m/Y', strtotime($cal['registrado'])) ?></span>
           </div>
           <h3 style="font: normal 18px Georgia,serif; color: var(--azul); margin: 6px 0 4px;">Empleado: <?= e($cal['candidato_nombre']) ?></h3>
           <?php if (!empty($cal['comentario'])): ?>
@@ -242,6 +243,15 @@
           </div>
         </div>
 
+        <div style="margin-top:4px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:8px;">
+            <label for="coordenadas" style="margin:0;">Ubicación exacta en el mapa (opcional)</label>
+            <button type="button" id="btnLimpiarMapaCrear" class="boton-sm boton-outline-oscuro" style="font-size:11px; padding:2px 8px;">Limpiar punto</button>
+          </div>
+          <div id="mapaCrearVacante" style="width:100%; height:230px; border:1px solid #cbd5e1; border-radius:6px; z-index:1;"></div>
+          <input id="coordenadas" name="coordenadas" type="text" readonly placeholder="Haz clic en el mapa para seleccionar coordenadas (lat,lng)" style="margin-top:6px; background:#f8fafc; font-size:12px; color:#475569;">
+        </div>
+
         <button class="boton" type="submit">Publicar vacante en Vantia</button>
       </form>
     </div>
@@ -280,6 +290,7 @@
                   'requisitos' => (string) ($empleo['requisitos'] ?? ''),
                   'salario' => (string) ($empleo['salario'] ?? ''),
                   'ubicacion' => (string) ($empleo['ubicacion'] ?? ''),
+                  'coordenadas' => (string) ($empleo['coordenadas'] ?? ''),
               ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
                 Editar
               </button>
@@ -358,6 +369,15 @@
         </div>
       </div>
 
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:8px;">
+          <label for="edit_coordenadas" style="font-size:12px; font-weight:bold; color:#475569; margin:0;">Ubicación exacta en el mapa (opcional)</label>
+          <button type="button" id="btnLimpiarMapaEditar" class="boton-sm boton-outline-oscuro" style="font-size:11px; padding:2px 8px; border-color:#cbd5e1; color:#475569;">Limpiar punto</button>
+        </div>
+        <div id="mapaEditarVacante" style="width:100%; height:210px; border:1px solid #cbd5e1; border-radius:6px; z-index:1;"></div>
+        <input id="edit_coordenadas" name="coordenadas" type="text" readonly placeholder="Haz clic en el mapa para seleccionar coordenadas (lat,lng)" style="width:100%; height:34px; padding:6px 10px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; background:#f8fafc; color:#475569; margin-top:6px;">
+      </div>
+
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px; padding-top:12px; border-top:1px solid #e2e8f0;">
         <button type="button" onclick="cerrarModalEditar()" class="boton-sm boton-outline-oscuro" style="border-color:#cbd5e1; color:#475569;">Cancelar</button>
         <button type="submit" class="boton-sm" style="background:var(--dorado); color:var(--azul);">Guardar cambios</button>
@@ -367,6 +387,91 @@
 </div>
 
 <script>
+function crearSelectorMapa(containerId, inputId, btnLimpiarId) {
+  const DEFAULT_CENTER = [-16.5000, -68.1500];
+  const DEFAULT_ZOOM = 13;
+  let map = null;
+  let marker = null;
+
+  function parseCoords(val) {
+    const m = String(val || '').trim().match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+    return m ? [parseFloat(m[1]), parseFloat(m[2])] : null;
+  }
+
+  function setPoint(lat, lng) {
+    const input = document.getElementById(inputId);
+    if (input) {
+      input.value = lat.toFixed(6) + ',' + lng.toFixed(6);
+    }
+    if (!map) return;
+    if (marker) {
+      marker.setLatLng([lat, lng]);
+    } else {
+      marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+      marker.on('dragend', function(e) {
+        const pos = e.target.getLatLng();
+        setPoint(pos.lat, pos.lng);
+      });
+    }
+  }
+
+  function clearPoint() {
+    const input = document.getElementById(inputId);
+    if (input) input.value = '';
+    if (marker && map) {
+      map.removeLayer(marker);
+      marker = null;
+    }
+  }
+
+  function init(initialCoords) {
+    if (typeof L === 'undefined') return;
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    if (!map) {
+      map = L.map(containerId).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+      }).addTo(map);
+
+      map.on('click', function(e) {
+        setPoint(e.latlng.lat, e.latlng.lng);
+      });
+
+      const btnLimpiar = document.getElementById(btnLimpiarId);
+      if (btnLimpiar) {
+        btnLimpiar.addEventListener('click', clearPoint);
+      }
+    }
+
+    const parsed = parseCoords(initialCoords);
+    if (parsed) {
+      setPoint(parsed[0], parsed[1]);
+      map.setView(parsed, 15);
+    } else {
+      clearPoint();
+      map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+    }
+
+    setTimeout(function() {
+      if (map) map.invalidateSize();
+    }, 150);
+  }
+
+  return { init: init, clear: clearPoint };
+}
+
+let selectorMapaCrear = null;
+let selectorMapaEditar = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+  selectorMapaCrear = crearSelectorMapa('mapaCrearVacante', 'coordenadas', 'btnLimpiarMapaCrear');
+  selectorMapaCrear.init('');
+  selectorMapaEditar = crearSelectorMapa('mapaEditarVacante', 'edit_coordenadas', 'btnLimpiarMapaEditar');
+});
+
 function abrirModalEditar(datos) {
   document.getElementById('edit_empleo_id').value = datos.id || '';
   document.getElementById('edit_titulo').value = datos.titulo || '';
@@ -376,7 +481,11 @@ function abrirModalEditar(datos) {
   document.getElementById('edit_requisitos').value = datos.requisitos || '';
   document.getElementById('edit_salario').value = datos.salario || '';
   document.getElementById('edit_ubicacion').value = datos.ubicacion || '';
+  document.getElementById('edit_coordenadas').value = datos.coordenadas || '';
   document.getElementById('modalEditarVacante').style.display = 'flex';
+  if (selectorMapaEditar) {
+    selectorMapaEditar.init(datos.coordenadas || '');
+  }
 }
 
 function cerrarModalEditar() {

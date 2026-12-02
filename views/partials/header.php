@@ -6,6 +6,13 @@
   <title>VANTIA | Empleo Juvenil Verificado</title>
 
   <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="assets/leaflet/leaflet.css">
+  <script src="assets/leaflet/leaflet.js"></script>
+  <script>
+    if (typeof L !== 'undefined' && L.Icon && L.Icon.Default) {
+      L.Icon.Default.imagePath = 'assets/leaflet/images/';
+    }
+  </script>
 </head>
 <body>
 <header class="site-header">
@@ -22,6 +29,7 @@
       <?php if (!empty($_SESSION['usuario_id'])): ?>
         <?php if ($_SESSION['tipo'] === 'empresa'): ?>
           <a href="index.php?pagina=panel_empresa"><strong>Panel Empresa</strong></a>
+          <a href="index.php?pagina=mi_usuario_empresa"><strong>Mi Perfil</strong></a>
         <?php elseif ($_SESSION['tipo'] === 'empleado'): ?>
           <a href="index.php?pagina=panel_empleado"><strong>Mi Perfil</strong></a>
           <a href="index.php?pagina=mis_postulaciones"><strong>Mis Postulaciones</strong></a>

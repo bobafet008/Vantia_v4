@@ -496,7 +496,7 @@
                 </td>
                 <td>
                   <span style="font-size:12px; color:var(--gris);">
-                    <?= !empty($tut['creado_en']) ? date('d/m/Y H:i', strtotime($tut['creado_en'])) : '-' ?>
+                    <?= !empty($tut['registrado']) ? date('d/m/Y H:i', strtotime($tut['registrado'])) : '-' ?>
                   </span>
                 </td>
               </tr>
@@ -670,7 +670,7 @@
                 </td>
                 <td>
                   <strong><?= e($ce['nombre']) ?></strong>
-                  <div style="font-size:11.5px; color:#64748b;">ID #<?= (int) $ce['entidad_id'] ?> · <?= e($ce['admin_nombre'] ? 'Por ' . $ce['admin_nombre'] : 'Admin') ?></div>
+                  <div style="font-size:11.5px; color:#64748b;"><?= e($ce['admin_nombre'] ? 'Por ' . $ce['admin_nombre'] : 'Admin') ?></div>
                   <?php if (!empty($ce['motivo'])): ?>
                     <div style="font-size:11px; color:#991b1b; margin-top:2px;"><?= e($ce['motivo']) ?></div>
                   <?php endif; ?>
@@ -684,7 +684,7 @@
                   <?php endif; ?>
                 </td>
                 <td style="font-size:12px; color:#64748b; white-space:nowrap;">
-                  <?= !empty($ce['creado_en']) ? date('d/m/Y · H:i', strtotime($ce['creado_en'])) : '-' ?>
+                  <?= !empty($ce['registrado']) ? date('d/m/Y · H:i', strtotime($ce['registrado'])) : '-' ?>
                 </td>
                 <td>
                   <span class="badge" style="background:#fee2e2; color:#991b1b; font-weight:700;">
@@ -1540,7 +1540,7 @@
               <?php 
                 $fechaGrupoSoporteAdmin = null;
                 foreach ($mensajesSoporte as $ms): 
-                  $dia = !empty($ms['creado_en']) ? date('Y-m-d', strtotime($ms['creado_en'])) : 'sin_fecha';
+                  $dia = !empty($ms['registrado']) ? date('Y-m-d', strtotime($ms['registrado'])) : 'sin_fecha';
                   if ($dia !== $fechaGrupoSoporteAdmin):
                     $fechaGrupoSoporteAdmin = $dia;
               ?>
@@ -1597,7 +1597,7 @@
                     <?php endif; ?>
                   </td>
                   <td style="font-size:12px; color:#64748b; white-space:nowrap;">
-                    <?= date('H:i:s · d/m/Y', strtotime($ms['creado_en'])) ?>
+                    <?= date('H:i:s · d/m/Y', strtotime($ms['registrado'])) ?>
                   </td>
                   <td>
                     <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
@@ -1681,7 +1681,7 @@
                   </td>
                   <td>
                     <strong><?= e($ce['nombre']) ?></strong>
-                    <div style="font-size:11.5px; color:#64748b;">ID #<?= (int) $ce['entidad_id'] ?> · <?= e($ce['admin_nombre'] ? 'Por ' . $ce['admin_nombre'] : 'Admin') ?></div>
+                    <div style="font-size:11.5px; color:#64748b;"><?= e($ce['admin_nombre'] ? 'Por ' . $ce['admin_nombre'] : 'Admin') ?></div>
                   </td>
                   <td>
                     <?php if (!empty($ce['correo'])): ?>
@@ -1692,7 +1692,7 @@
                     <?php endif; ?>
                   </td>
                   <td style="font-size:12px; color:#64748b; white-space:nowrap;">
-                    <?= !empty($ce['creado_en']) ? date('d/m/Y · H:i', strtotime($ce['creado_en'])) : '-' ?>
+                    <?= !empty($ce['registrado']) ? date('d/m/Y · H:i', strtotime($ce['registrado'])) : '-' ?>
                   </td>
                   <td>
                     <span class="badge" style="background:#fee2e2; color:#991b1b; font-weight:700;">

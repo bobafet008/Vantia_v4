@@ -14,6 +14,10 @@ try {
 
     $conexion = new PDO("mysql:host=$dbHost;dbname=$dbName;charset=utf8mb4", $dbUser, $dbPass, $opciones);
 
+    if (function_exists('unificarColumnaRegistrado')) {
+        unificarColumnaRegistrado($conexion);
+    }
+
     if (function_exists('limpiarBaneosExpirados')) {
         limpiarBaneosExpirados($conexion);
     }

@@ -103,7 +103,7 @@ class CuentaEliminada
                 admin_id INT DEFAULT NULL,
                 motivo VARCHAR(255) DEFAULT NULL,
                 fecha_eliminacion_programada DATETIME NOT NULL,
-                creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                registrado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE KEY uniq_entidad (tabla_origen, entidad_id),
                 INDEX (fecha_eliminacion_programada),
                 INDEX (entidad_tipo)
@@ -127,7 +127,7 @@ class CuentaEliminada
                     admin_id = VALUES(admin_id),
                     motivo = VALUES(motivo),
                     fecha_eliminacion_programada = DATE_ADD(NOW(), INTERVAL 30 DAY),
-                    creado_en = CURRENT_TIMESTAMP";
+                    registrado = CURRENT_TIMESTAMP";
 
         $stmt = $this->conexion->prepare($sql);
         $stmt->execute([
@@ -151,7 +151,7 @@ class CuentaEliminada
                        GREATEST(0, DATEDIFF(c.fecha_eliminacion_programada, NOW())) AS dias_restantes
                 FROM cuentas_eliminadas_pendientes c
                 LEFT JOIN usuarios_admin ua ON ua.id = c.admin_id
-                ORDER BY c.fecha_eliminacion_programada ASC, c.creado_en DESC";
+                ORDER BY c.fecha_eliminacion_programada ASC, c.registrado DESC";
         return $this->conexion->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 

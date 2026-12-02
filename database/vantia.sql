@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS tutores (
     tipo_control ENUM('permiso_laboral', 'aprobacion_postulacion', 'consentimiento_general') NOT NULL DEFAULT 'permiso_laboral',
     estado ENUM('aprobado', 'pendiente', 'denegado', 'revocado') NOT NULL DEFAULT 'aprobado',
     observaciones VARCHAR(80) DEFAULT NULL,
-    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    registrado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_tutor_usuario_men (usuario_men_id),
     CONSTRAINT fk_tutores_usuario_men FOREIGN KEY (usuario_men_id) REFERENCES usuarios_men(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS empresas (
     baneado_hasta DATETIME DEFAULT NULL,
     motivo_baneo VARCHAR(60) DEFAULT NULL,
     intentos_fallidos INT NOT NULL DEFAULT 0,
-    creada_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    registrado TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS emprendimientos (
@@ -99,8 +99,7 @@ CREATE TABLE IF NOT EXISTS emprendimientos (
     baneado_hasta DATETIME DEFAULT NULL,
     motivo_baneo VARCHAR(60) DEFAULT NULL,
     intentos_fallidos INT NOT NULL DEFAULT 0,
-    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    creada_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    registrado TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS empleos (
@@ -114,12 +113,36 @@ CREATE TABLE IF NOT EXISTS empleos (
     requisitos TEXT DEFAULT NULL,
     salario BIGINT DEFAULT NULL,
     ubicacion VARCHAR(60) DEFAULT NULL,
+    coordenadas VARCHAR(60) DEFAULT NULL,
     activo TINYINT(1) NOT NULL DEFAULT 1,
-    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    registrado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX (empresa_id),
     INDEX (emprendimiento_id),
     CONSTRAINT fk_empleos_empresa FOREIGN KEY (empresa_id) REFERENCES empresas(id) ON DELETE CASCADE,
     CONSTRAINT fk_empleos_emprendimiento FOREIGN KEY (emprendimiento_id) REFERENCES emprendimientos(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS empleos_eliminados (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    empleo_id INT NOT NULL,
+    empresa_id INT NOT NULL,
+    emprendimiento_id INT DEFAULT NULL,
+    empresa_nombre VARCHAR(120) NOT NULL,
+    empresa_correo VARCHAR(120) DEFAULT NULL,
+    tipo_cuenta VARCHAR(20) NOT NULL DEFAULT 'empresa',
+    titulo VARCHAR(120) NOT NULL,
+    categoria VARCHAR(60) NOT NULL,
+    tipo VARCHAR(30) NOT NULL,
+    descripcion TEXT DEFAULT NULL,
+    requisitos TEXT DEFAULT NULL,
+    salario BIGINT DEFAULT NULL,
+    ubicacion VARCHAR(120) DEFAULT NULL,
+    coordenadas VARCHAR(60) DEFAULT NULL,
+    total_postulaciones INT NOT NULL DEFAULT 0,
+    fecha_creacion DATETIME DEFAULT NULL,
+    eliminado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX (empresa_id),
+    INDEX (eliminado_en)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS postulaciones (
@@ -158,7 +181,7 @@ CREATE TABLE IF NOT EXISTS calificaciones (
     candidato_tipo ENUM('mayor', 'menor') NOT NULL DEFAULT 'mayor',
     puntuacion TINYINT NOT NULL CHECK (puntuacion BETWEEN 0 AND 5),
     comentario TEXT DEFAULT NULL,
-    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    registrado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_calif_empresa (empresa_id),
     INDEX idx_calif_emprendimiento (emprendimiento_id),
     INDEX (usuario_may_id),
@@ -205,9 +228,9 @@ CREATE TABLE IF NOT EXISTS mensajes_soporte (
     mensaje TEXT NOT NULL,
     estado ENUM('pendiente', 'respondido') DEFAULT 'pendiente',
     ip_origen VARCHAR(45) NULL,
-    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    registrado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX (email),
-    INDEX (creado_en),
+    INDEX (registrado),
     INDEX (estado),
     INDEX (usuario_may_id),
     INDEX (usuario_men_id),

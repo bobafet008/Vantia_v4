@@ -362,3 +362,61 @@ function formatoFechaGrupo($fecha)
         return "$diaNom, $diaNum de $mesNom de $anio";
     }
 }
+
+function unificarColumnaRegistrado($conexion)
+{
+    static $yaEjecutado = false;
+    if ($yaEjecutado || !empty($_SESSION['_migrado_registrado'])) {
+        return;
+    }
+    $yaEjecutado = true;
+
+    $tablas = [
+        'tutores',
+        'empresas',
+        'emprendimientos',
+        'empleos',
+        'calificaciones',
+        'mensajes_soporte',
+        'cuentas_eliminadas_pendientes',
+    ];
+
+    try {
+        foreach ($tablas as $tabla) {
+            $existeTabla = $conexion->query("SHOW TABLES LIKE '$tabla'")->fetch();
+            if (!$existeTabla) {
+                continue;
+            }
+
+            $cols = $conexion->query("SHOW COLUMNS FROM $tabla")->fetchAll(PDO::FETCH_COLUMN);
+            $mapa = array_flip($cols ?: []);
+
+            if (!isset($mapa['registrado'])) {
+                if (isset($mapa['creado_en'])) {
+                    $conexion->exec("ALTER TABLE $tabla CHANGE COLUMN creado_en registrado TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP");
+                    unset($mapa['creado_en']);
+                    $mapa['registrado'] = true;
+                } elseif (isset($mapa['creada_en'])) {
+                    $conexion->exec("ALTER TABLE $tabla CHANGE COLUMN creada_en registrado TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP");
+                    unset($mapa['creada_en']);
+                    $mapa['registrado'] = true;
+                }
+            }
+
+            if (isset($mapa['registrado']) && isset($mapa['creado_en'])) {
+                $conexion->exec("UPDATE $tabla SET registrado = COALESCE(registrado, creado_en) WHERE creado_en IS NOT NULL");
+                $conexion->exec("ALTER TABLE $tabla DROP COLUMN creado_en");
+            }
+            if (isset($mapa['registrado']) && isset($mapa['creada_en'])) {
+                $conexion->exec("UPDATE $tabla SET registrado = COALESCE(registrado, creada_en) WHERE creada_en IS NOT NULL");
+                $conexion->exec("ALTER TABLE $tabla DROP COLUMN creada_en");
+            }
+        }
+
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $_SESSION['_migrado_registrado'] = true;
+        }
+    } catch (Exception $e) {
+        error_log('Error al unificar columna registrado: ' . $e->getMessage());
+    }
+}

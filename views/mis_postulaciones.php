@@ -110,6 +110,16 @@ if (!empty($postulaciones)) {
             <?php endif; ?>
 
             <div class="trabajo-meta">
+              <?php if (!empty($post['coordenadas'])): ?>
+                <div
+                  id="mapa-postulacion-<?= (int) $post['id'] ?>"
+                  class="mapa-leaflet-postulacion"
+                  data-coordenadas="<?= e($post['coordenadas']) ?>"
+                  data-titulo="<?= e($post['empleo_titulo']) ?>"
+                  data-ubicacion="<?= e($post['ubicacion'] ?? '') ?>"
+                  style="width: 100%; height: 200px; border-radius: 6px; border: 1px solid #cbd5e1; z-index: 1; margin-top: 6px;">
+                </div>
+              <?php endif; ?>
               <?php if (!empty($post['ubicacion'])): ?><span>Ubicación: <?= e($post['ubicacion']) ?></span><?php endif; ?>
               <?php if (!empty($post['salario'])): ?><span>Salario: <?= e($post['salario']) ?></span><?php endif; ?>
               <span>Fecha: <?= date('d/m/Y', strtotime($post['fecha_postulacion'])) ?></span>
@@ -242,5 +252,39 @@ if (!empty($postulaciones)) {
     <a href="index.php?pagina=trabajos" class="boton">Ver más oportunidades en Vantia</a>
   </div>
 </section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof L === 'undefined') return;
+  document.querySelectorAll('.mapa-leaflet-postulacion').forEach(function(el) {
+    const coords = (el.getAttribute('data-coordenadas') || '').trim();
+    const match = coords.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+    if (!match) return;
+    const lat = parseFloat(match[1]);
+    const lng = parseFloat(match[2]);
+    const titulo = el.getAttribute('data-titulo') || 'Ubicación';
+    const ubicacion = el.getAttribute('data-ubicacion') || '';
+
+    const map = L.map(el.id).setView([lat, lng], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
+    }).addTo(map);
+
+    const marker = L.marker([lat, lng]).addTo(map);
+    if (titulo || ubicacion) {
+      const popupEl = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = titulo;
+      popupEl.appendChild(strong);
+      if (ubicacion) {
+        popupEl.appendChild(document.createElement('br'));
+        popupEl.appendChild(document.createTextNode(ubicacion));
+      }
+      marker.bindPopup(popupEl);
+    }
+  });
+});
+</script>
 
 <?php require __DIR__ . '/partials/footer.php'; ?>

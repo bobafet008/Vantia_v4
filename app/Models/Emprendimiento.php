@@ -27,18 +27,20 @@ class Emprendimiento
                 baneado TINYINT(1) NOT NULL DEFAULT 0,
                 baneado_hasta DATETIME DEFAULT NULL,
                 motivo_baneo VARCHAR(60) DEFAULT NULL,
-                creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                registrado TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci";
             $this->conexion->exec($sql);
 
+            $colRegistrado = $this->conexion->query("SHOW COLUMNS FROM emprendimientos LIKE 'registrado'")->fetch();
             $colCreadoEn = $this->conexion->query("SHOW COLUMNS FROM emprendimientos LIKE 'creado_en'")->fetch();
             $colCreadaEn = $this->conexion->query("SHOW COLUMNS FROM emprendimientos LIKE 'creada_en'")->fetch();
-            if (!$colCreadoEn) {
-                if ($colCreadaEn) {
-                    $this->conexion->exec("ALTER TABLE emprendimientos ADD COLUMN creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP");
-                    $this->conexion->exec("UPDATE emprendimientos SET creado_en = creada_en WHERE creada_en IS NOT NULL");
+            if (!$colRegistrado) {
+                if ($colCreadoEn) {
+                    $this->conexion->exec("ALTER TABLE emprendimientos CHANGE COLUMN creado_en registrado TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP");
+                } elseif ($colCreadaEn) {
+                    $this->conexion->exec("ALTER TABLE emprendimientos CHANGE COLUMN creada_en registrado TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP");
                 } else {
-                    $this->conexion->exec("ALTER TABLE emprendimientos ADD COLUMN creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP");
+                    $this->conexion->exec("ALTER TABLE emprendimientos ADD COLUMN registrado TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP");
                 }
             }
 
@@ -134,15 +136,10 @@ class Emprendimiento
     {
         $this->asegurarTabla();
         try {
-            $sql = 'SELECT * FROM emprendimientos ORDER BY creado_en DESC';
+            $sql = 'SELECT * FROM emprendimientos ORDER BY registrado DESC';
             return $this->conexion->query($sql)->fetchAll(PDO::FETCH_ASSOC);
         } catch (Exception $e) {
-            try {
-                $sql = 'SELECT * FROM emprendimientos ORDER BY creada_en DESC';
-                return $this->conexion->query($sql)->fetchAll(PDO::FETCH_ASSOC);
-            } catch (Exception $e2) {
-                return $this->conexion->query('SELECT * FROM emprendimientos ORDER BY id DESC')->fetchAll(PDO::FETCH_ASSOC);
-            }
+            return $this->conexion->query('SELECT * FROM emprendimientos ORDER BY id DESC')->fetchAll(PDO::FETCH_ASSOC);
         }
     }
 

@@ -112,7 +112,7 @@ class Tutor
                        un.permiso_tutor_path
                 FROM tutores t
                 INNER JOIN usuarios_men un ON un.id = t.usuario_men_id
-                ORDER BY t.creado_en DESC';
+                ORDER BY t.registrado DESC';
         return $this->conexion->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 

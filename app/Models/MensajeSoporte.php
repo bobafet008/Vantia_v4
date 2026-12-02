@@ -26,9 +26,9 @@ class MensajeSoporte
                 mensaje TEXT NOT NULL,
                 estado ENUM('pendiente', 'respondido') DEFAULT 'pendiente',
                 ip_origen VARCHAR(45) NULL,
-                creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                registrado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 INDEX (email),
-                INDEX (creado_en),
+                INDEX (registrado),
                 INDEX (estado),
                 INDEX (usuario_may_id),
                 INDEX (usuario_men_id),
@@ -105,13 +105,13 @@ class MensajeSoporte
 
     public function obtenerTodos($limite = 150)
     {
-        $sql = "SELECT * FROM mensajes_soporte ORDER BY creado_en DESC LIMIT " . (int) $limite;
+        $sql = "SELECT * FROM mensajes_soporte ORDER BY registrado DESC LIMIT " . (int) $limite;
         return $this->conexion->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function obtenerPorFecha($fecha)
     {
-        $sql = "SELECT * FROM mensajes_soporte WHERE DATE(creado_en) = :fecha ORDER BY creado_en DESC";
+        $sql = "SELECT * FROM mensajes_soporte WHERE DATE(registrado) = :fecha ORDER BY registrado DESC";
         $stmt = $this->conexion->prepare($sql);
         $stmt->execute(['fecha' => $fecha]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);

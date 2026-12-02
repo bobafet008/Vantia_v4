@@ -33,7 +33,7 @@ class HomeController
                  GROUP BY empresa_id
              ) cal ON cal.empresa_id = emp.id
              WHERE e.activo = 1
-             ORDER BY e.creado_en DESC"
+             ORDER BY e.registrado DESC"
         )->fetchAll();
 
         $postuladosIds = [];
@@ -196,7 +196,7 @@ class HomeController
         $empresaId = (int) $_SESSION['usuario_id'];
 
         
-        $consulta = $conexion->prepare('SELECT * FROM empleos WHERE empresa_id = ? ORDER BY creado_en DESC');
+        $consulta = $conexion->prepare('SELECT * FROM empleos WHERE empresa_id = ? ORDER BY registrado DESC');
         $consulta->execute([$empresaId]);
         $empleos = $consulta->fetchAll();
 
@@ -242,17 +242,19 @@ class HomeController
         $requisitos = trim($_POST['requisitos'] ?? '');
         $salario = trim($_POST['salario'] ?? '');
         $ubicacion = trim($_POST['ubicacion'] ?? '');
+        $coordenadas = $this->normalizarCoordenadas($_POST['coordenadas'] ?? '');
         $tiposValidos = ['medio_tiempo', 'practicas', 'fines_semana', 'remoto'];
 
         if ($titulo === '' || $categoria === '' || $descripcion === '' || !in_array($tipo, $tiposValidos, true)) {
             $_SESSION['empleo_error'] = 'Completa los campos obligatorios y selecciona un tipo de empleo válido.';
         } else {
+            $this->asegurarColumnaCoordenadas($conexion);
             $esEmprendimiento = (($_SESSION['subtipo'] ?? '') === 'emprendimiento' || ($_SESSION['tabla_usuario'] ?? '') === 'emprendimientos');
             $emprendimientoId = $esEmprendimiento ? (int) $_SESSION['usuario_id'] : null;
 
             $consulta = $conexion->prepare(
-                'INSERT INTO empleos (empresa_id, emprendimiento_id, titulo, categoria, tipo, descripcion, requisitos, salario, ubicacion)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO empleos (empresa_id, emprendimiento_id, titulo, categoria, tipo, descripcion, requisitos, salario, ubicacion, coordenadas)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $consulta->execute([
                 (int) $_SESSION['usuario_id'],
@@ -264,6 +266,7 @@ class HomeController
                 $requisitos ?: null,
                 $salario ?: null,
                 $ubicacion ?: null,
+                $coordenadas,
             ]);
             $_SESSION['empleo_exito'] = 'La vacante se publicó correctamente.';
         }
@@ -289,6 +292,7 @@ class HomeController
         $requisitos = trim($_POST['requisitos'] ?? '');
         $salario = trim($_POST['salario'] ?? '');
         $ubicacion = trim($_POST['ubicacion'] ?? '');
+        $coordenadas = $this->normalizarCoordenadas($_POST['coordenadas'] ?? '');
         $tiposValidos = ['medio_tiempo', 'practicas', 'fines_semana', 'remoto'];
 
         if ($empleoId <= 0) {
@@ -296,9 +300,10 @@ class HomeController
         } elseif ($titulo === '' || $categoria === '' || $descripcion === '' || !in_array($tipo, $tiposValidos, true)) {
             $_SESSION['empleo_error'] = 'Por favor completa el título, categoría, tipo y descripción de la vacante.';
         } else {
+            $this->asegurarColumnaCoordenadas($conexion);
             $stmt = $conexion->prepare(
                 'UPDATE empleos 
-                 SET titulo = ?, categoria = ?, tipo = ?, descripcion = ?, requisitos = ?, salario = ?, ubicacion = ? 
+                 SET titulo = ?, categoria = ?, tipo = ?, descripcion = ?, requisitos = ?, salario = ?, ubicacion = ?, coordenadas = ? 
                  WHERE id = ? AND empresa_id = ?'
             );
             $stmt->execute([
@@ -309,6 +314,7 @@ class HomeController
                 $requisitos ?: null,
                 $salario ?: null,
                 $ubicacion ?: null,
+                $coordenadas,
                 $empleoId,
                 $empresaId
             ]);
@@ -317,6 +323,30 @@ class HomeController
 
         header('Location: index.php?pagina=panel_empresa#mis-vacantes');
         exit;
+    }
+
+    private function normalizarCoordenadas($valor)
+    {
+        $valor = trim((string) $valor);
+        if ($valor === '') {
+            return null;
+        }
+        if (preg_match('/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/', $valor, $m)) {
+            return substr($m[1] . ',' . $m[2], 0, 60);
+        }
+        return null;
+    }
+
+    private function asegurarColumnaCoordenadas($conexion)
+    {
+        try {
+            $existe = $conexion->query("SHOW COLUMNS FROM empleos LIKE 'coordenadas'")->fetch();
+            if (!$existe) {
+                $conexion->exec("ALTER TABLE empleos ADD COLUMN coordenadas VARCHAR(60) DEFAULT NULL AFTER ubicacion");
+            }
+        } catch (\Throwable $e) {
+            // Si no tiene permisos o ya existe, continuar sin interrumpir
+        }
     }
 
     public function alternarEmpleo()
@@ -350,6 +380,31 @@ class HomeController
 
         if ($empleoId > 0) {
             require __DIR__ . '/../../config/database.php';
+            require_once __DIR__ . '/../Models/EmpleoEliminado.php';
+
+            $stmtInfo = $conexion->prepare(
+                "SELECT e.*,
+                        COALESCE(empr.nombre, emp.nombre, 'Empresa sin nombre') AS empresa_nombre,
+                        emp.correo AS empresa_correo,
+                        CASE
+                            WHEN e.emprendimiento_id IS NOT NULL OR emp.tipo_cuenta = 'emprendimiento' THEN 'emprendimiento'
+                            ELSE 'empresa'
+                        END AS tipo_cuenta,
+                        (SELECT COUNT(*) FROM postulaciones p WHERE p.empleo_id = e.id) AS total_postulaciones
+                 FROM empleos e
+                 LEFT JOIN empresas emp ON emp.id = e.empresa_id
+                 LEFT JOIN emprendimientos empr ON empr.id = e.emprendimiento_id
+                 WHERE e.id = ? AND e.empresa_id = ?
+                 LIMIT 1"
+            );
+            $stmtInfo->execute([$empleoId, $empresaId]);
+            $empleoEliminado = $stmtInfo->fetch(PDO::FETCH_ASSOC);
+
+            if ($empleoEliminado) {
+                $modeloEliminado = new EmpleoEliminado($conexion);
+                $modeloEliminado->registrar($empleoEliminado);
+            }
+
             $stmt = $conexion->prepare('DELETE FROM empleos WHERE id = ? AND empresa_id = ?');
             $stmt->execute([$empleoId, $empresaId]);
             $_SESSION['empleo_exito'] = 'La vacante ha sido eliminada con éxito.';
@@ -434,10 +489,10 @@ class HomeController
             SELECT id, nombre, correo, telefono, 'mayor' AS tipo_entidad, 'usuarios_may' AS tabla, baneado_hasta, motivo_baneo, fecha_registro AS fecha
             FROM usuarios_may WHERE baneado = 1
             UNION ALL
-            SELECT id, nombre, correo, telefono, 'empresa' AS tipo_entidad, 'empresas' AS tabla, baneado_hasta, motivo_baneo, creada_en AS fecha
+            SELECT id, nombre, correo, telefono, 'empresa' AS tipo_entidad, 'empresas' AS tabla, baneado_hasta, motivo_baneo, registrado AS fecha
             FROM empresas WHERE baneado = 1 AND tipo_cuenta != 'emprendimiento'
             UNION ALL
-            SELECT id, nombre, correo, telefono, 'emprendimiento' AS tipo_entidad, 'emprendimientos' AS tabla, baneado_hasta, motivo_baneo, creado_en AS fecha
+            SELECT id, nombre, correo, telefono, 'emprendimiento' AS tipo_entidad, 'emprendimientos' AS tabla, baneado_hasta, motivo_baneo, registrado AS fecha
             FROM emprendimientos WHERE baneado = 1
             ORDER BY fecha DESC
         ";
@@ -451,10 +506,10 @@ class HomeController
             SELECT id, nombre, correo, telefono, 'mayor' AS rol, 'usuarios_may' AS tabla, fecha_registro AS fecha, baneado
             FROM usuarios_may
             UNION ALL
-            SELECT id, nombre, correo, telefono, 'empresa' AS rol, 'empresas' AS tabla, creada_en AS fecha, baneado
+            SELECT id, nombre, correo, telefono, 'empresa' AS rol, 'empresas' AS tabla, registrado AS fecha, baneado
             FROM empresas WHERE tipo_cuenta != 'emprendimiento'
             UNION ALL
-            SELECT id, nombre, correo, telefono, 'emprendimiento' AS rol, 'emprendimientos' AS tabla, creado_en AS fecha, baneado
+            SELECT id, nombre, correo, telefono, 'emprendimiento' AS rol, 'emprendimientos' AS tabla, registrado AS fecha, baneado
             FROM emprendimientos
             ORDER BY fecha DESC
             LIMIT 60
@@ -472,8 +527,8 @@ class HomeController
             SELECT (
                 (SELECT COUNT(*) FROM usuarios_men WHERE fecha_registro >= DATE_SUB(NOW(), INTERVAL 7 DAY)) +
                 (SELECT COUNT(*) FROM usuarios_may WHERE fecha_registro >= DATE_SUB(NOW(), INTERVAL 7 DAY)) +
-                (SELECT COUNT(*) FROM empresas WHERE creada_en >= DATE_SUB(NOW(), INTERVAL 7 DAY)) +
-                (SELECT COUNT(*) FROM emprendimientos WHERE creado_en >= DATE_SUB(NOW(), INTERVAL 7 DAY))
+                (SELECT COUNT(*) FROM empresas WHERE registrado >= DATE_SUB(NOW(), INTERVAL 7 DAY)) +
+                (SELECT COUNT(*) FROM emprendimientos WHERE registrado >= DATE_SUB(NOW(), INTERVAL 7 DAY))
             ) AS total
         ")->fetchColumn();
 
@@ -559,10 +614,10 @@ class HomeController
             SELECT id, nombre, correo, telefono, 'mayor' AS tipo_entidad, 'usuarios_may' AS tabla, baneado_hasta, motivo_baneo, fecha_registro AS fecha
             FROM usuarios_may WHERE baneado = 1
             UNION ALL
-            SELECT id, nombre, correo, telefono, 'empresa' AS tipo_entidad, 'empresas' AS tabla, baneado_hasta, motivo_baneo, creada_en AS fecha
+            SELECT id, nombre, correo, telefono, 'empresa' AS tipo_entidad, 'empresas' AS tabla, baneado_hasta, motivo_baneo, registrado AS fecha
             FROM empresas WHERE baneado = 1 AND tipo_cuenta != 'emprendimiento'
             UNION ALL
-            SELECT id, nombre, correo, telefono, 'emprendimiento' AS tipo_entidad, 'emprendimientos' AS tabla, baneado_hasta, motivo_baneo, creado_en AS fecha
+            SELECT id, nombre, correo, telefono, 'emprendimiento' AS tipo_entidad, 'emprendimientos' AS tabla, baneado_hasta, motivo_baneo, registrado AS fecha
             FROM emprendimientos WHERE baneado = 1
             ORDER BY fecha DESC
         ";
@@ -576,10 +631,10 @@ class HomeController
             SELECT id, nombre, correo, telefono, 'mayor' AS rol, 'usuarios_may' AS tabla, fecha_registro AS fecha, baneado
             FROM usuarios_may
             UNION ALL
-            SELECT id, nombre, correo, telefono, 'empresa' AS rol, 'empresas' AS tabla, creada_en AS fecha, baneado
+            SELECT id, nombre, correo, telefono, 'empresa' AS rol, 'empresas' AS tabla, registrado AS fecha, baneado
             FROM empresas WHERE tipo_cuenta != 'emprendimiento'
             UNION ALL
-            SELECT id, nombre, correo, telefono, 'emprendimiento' AS rol, 'emprendimientos' AS tabla, creado_en AS fecha, baneado
+            SELECT id, nombre, correo, telefono, 'emprendimiento' AS rol, 'emprendimientos' AS tabla, registrado AS fecha, baneado
             FROM emprendimientos
             ORDER BY fecha DESC
             LIMIT 80
@@ -605,8 +660,8 @@ class HomeController
             SELECT (
                 (SELECT COUNT(*) FROM usuarios_men WHERE fecha_registro >= DATE_SUB(NOW(), INTERVAL 7 DAY)) +
                 (SELECT COUNT(*) FROM usuarios_may WHERE fecha_registro >= DATE_SUB(NOW(), INTERVAL 7 DAY)) +
-                (SELECT COUNT(*) FROM empresas WHERE creada_en >= DATE_SUB(NOW(), INTERVAL 7 DAY)) +
-                (SELECT COUNT(*) FROM emprendimientos WHERE creado_en >= DATE_SUB(NOW(), INTERVAL 7 DAY))
+                (SELECT COUNT(*) FROM empresas WHERE registrado >= DATE_SUB(NOW(), INTERVAL 7 DAY)) +
+                (SELECT COUNT(*) FROM emprendimientos WHERE registrado >= DATE_SUB(NOW(), INTERVAL 7 DAY))
             ) AS total
         ")->fetchColumn();
 
@@ -691,8 +746,8 @@ class HomeController
             SELECT (
                 (SELECT COUNT(*) FROM usuarios_men WHERE fecha_registro >= DATE_SUB(NOW(), INTERVAL 7 DAY)) +
                 (SELECT COUNT(*) FROM usuarios_may WHERE fecha_registro >= DATE_SUB(NOW(), INTERVAL 7 DAY)) +
-                (SELECT COUNT(*) FROM empresas WHERE creada_en >= DATE_SUB(NOW(), INTERVAL 7 DAY)) +
-                (SELECT COUNT(*) FROM emprendimientos WHERE creado_en >= DATE_SUB(NOW(), INTERVAL 7 DAY))
+                (SELECT COUNT(*) FROM empresas WHERE registrado >= DATE_SUB(NOW(), INTERVAL 7 DAY)) +
+                (SELECT COUNT(*) FROM emprendimientos WHERE registrado >= DATE_SUB(NOW(), INTERVAL 7 DAY))
             )
         ")->fetchColumn();
 
@@ -733,6 +788,7 @@ class HomeController
         }
 
         require __DIR__ . '/../../config/database.php';
+        require_once __DIR__ . '/../Models/EmpleoEliminado.php';
 
         $empleos = $conexion->query(
             "SELECT e.*,
@@ -746,8 +802,12 @@ class HomeController
              FROM empleos e
              LEFT JOIN empresas emp ON emp.id = e.empresa_id
              LEFT JOIN emprendimientos empr ON empr.id = e.emprendimiento_id
-             ORDER BY e.creado_en DESC"
+             ORDER BY e.registrado DESC"
         )->fetchAll(PDO::FETCH_ASSOC);
+
+        $modeloEliminado = new EmpleoEliminado($conexion);
+        $empleosEliminados = $modeloEliminado->obtenerTodos();
+        $totalEliminados = count($empleosEliminados);
 
         $totalEmpleos = count($empleos);
         $totalActivos = 0;
@@ -765,10 +825,12 @@ class HomeController
 
         vista('panel_empleos', [
             'empleos' => $empleos,
+            'empleosEliminados' => $empleosEliminados,
             'totalEmpleos' => $totalEmpleos,
             'totalActivos' => $totalActivos,
             'totalDesactivos' => $totalDesactivos,
             'totalPostulaciones' => $totalPostulaciones,
+            'totalEliminados' => $totalEliminados,
             'exito' => $_SESSION['admin_exito'] ?? '',
             'error' => $_SESSION['admin_error'] ?? '',
         ]);
@@ -852,12 +914,12 @@ class HomeController
             $stmtMay->execute([$fecha]);
             $mayores = $stmtMay->fetchAll(PDO::FETCH_ASSOC);
 
-            $sqlEmp = "SELECT id, 'empresa' AS rol, nombre, correo, telefono, creada_en AS fecha, baneado FROM empresas WHERE DATE(creada_en) = ? ORDER BY creada_en DESC";
+            $sqlEmp = "SELECT id, 'empresa' AS rol, nombre, correo, telefono, registrado AS fecha, baneado FROM empresas WHERE DATE(registrado) = ? ORDER BY registrado DESC";
             $stmtEmp = $conexion->prepare($sqlEmp);
             $stmtEmp->execute([$fecha]);
             $empresas = $stmtEmp->fetchAll(PDO::FETCH_ASSOC);
 
-            $sqlEmpr = "SELECT id, 'emprendimiento' AS rol, nombre, correo, telefono, creado_en AS fecha, baneado FROM emprendimientos WHERE DATE(creado_en) = ? ORDER BY creado_en DESC";
+            $sqlEmpr = "SELECT id, 'emprendimiento' AS rol, nombre, correo, telefono, registrado AS fecha, baneado FROM emprendimientos WHERE DATE(registrado) = ? ORDER BY registrado DESC";
             $stmtEmpr = $conexion->prepare($sqlEmpr);
             $stmtEmpr->execute([$fecha]);
             $emprendimientos = $stmtEmpr->fetchAll(PDO::FETCH_ASSOC);
@@ -910,7 +972,7 @@ class HomeController
         
         $mensajesSoporte = [];
         try {
-            $sqlSoporte = "SELECT * FROM mensajes_soporte WHERE DATE(creado_en) = ? ORDER BY creado_en DESC";
+            $sqlSoporte = "SELECT * FROM mensajes_soporte WHERE DATE(registrado) = ? ORDER BY registrado DESC";
             $stmtSoporte = $conexion->prepare($sqlSoporte);
             $stmtSoporte->execute([$fecha]);
             $mensajesSoporte = $stmtSoporte->fetchAll(PDO::FETCH_ASSOC);
@@ -1735,6 +1797,267 @@ class HomeController
 
         $_SESSION['flash_exito'] = 'Tu Curriculum Vitae ha sido eliminado correctamente.';
         header('Location: index.php?pagina=panel_empleado#seccionCv');
+        exit;
+    }
+
+    private function obtenerEmpresaAutenticada($conexion)
+    {
+        if (empty($_SESSION['usuario_id']) || ($_SESSION['tipo'] ?? '') !== 'empresa') {
+            accesoDenegado('Acceso exclusivo para cuentas de empresa o emprendimiento.', 'Mi Perfil');
+        }
+
+        $empresaId = (int) $_SESSION['usuario_id'];
+        $stmt = $conexion->prepare('SELECT * FROM empresas WHERE id = ? LIMIT 1');
+        $stmt->execute([$empresaId]);
+        $empresa = $stmt->fetch();
+
+        if (!$empresa) {
+            accesoDenegado('No se encontró la información de tu cuenta.', 'Mi Perfil');
+        }
+
+        return $empresa;
+    }
+
+    private function esCuentaEmprendimiento($empresa)
+    {
+        return (($empresa['tipo_cuenta'] ?? '') === 'emprendimiento')
+            || (($_SESSION['subtipo'] ?? '') === 'emprendimiento')
+            || (($_SESSION['tabla_usuario'] ?? '') === 'emprendimientos');
+    }
+
+    private function correoEnUsoParaEmpresa($conexion, $correo, $empresaId, $correoActualEmpresa)
+    {
+        $tablasSimples = ['usuarios_may', 'usuarios_men', 'usuarios_admin'];
+        foreach ($tablasSimples as $tabla) {
+            $stmt = $conexion->prepare("SELECT id FROM $tabla WHERE correo = ? LIMIT 1");
+            $stmt->execute([$correo]);
+            if ($stmt->fetch()) {
+                return true;
+            }
+        }
+
+        $stmtEmp = $conexion->prepare('SELECT id FROM empresas WHERE correo = ? AND id != ? LIMIT 1');
+        $stmtEmp->execute([$correo, (int) $empresaId]);
+        if ($stmtEmp->fetch()) {
+            return true;
+        }
+
+        $stmtEmpr = $conexion->prepare('SELECT id FROM emprendimientos WHERE correo = ? AND id != ? AND correo != ? LIMIT 1');
+        $stmtEmpr->execute([$correo, (int) $empresaId, $correoActualEmpresa]);
+        if ($stmtEmpr->fetch()) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private function validarPoliticaContrasena($nueva, $confirmacion)
+    {
+        if (strlen($nueva) < 6) {
+            return 'La nueva contraseña debe tener al menos 6 caracteres.';
+        }
+        if (!preg_match('/[A-Z]/', $nueva)) {
+            return 'La nueva contraseña debe incluir al menos una letra mayúscula.';
+        }
+        if (!preg_match('/[a-z]/', $nueva)) {
+            return 'La nueva contraseña debe incluir al menos una letra minúscula.';
+        }
+        if (!preg_match('/[0-9]/', $nueva)) {
+            return 'La nueva contraseña debe incluir al menos un número.';
+        }
+        if (!preg_match('/[^a-zA-Z0-9]/', $nueva)) {
+            return 'La nueva contraseña debe incluir al menos un carácter especial (ej. !@#$%&*).';
+        }
+        if ($nueva !== $confirmacion) {
+            return 'La nueva contraseña y su confirmación no coinciden.';
+        }
+        return null;
+    }
+
+    public function miUsuarioEmpresa()
+    {
+        require __DIR__ . '/../../config/database.php';
+        $empresa = $this->obtenerEmpresaAutenticada($conexion);
+
+        vista('mi_usuario_empresa', [
+            'empresa'      => $empresa,
+            'mensajeExito' => $_SESSION['flash_exito'] ?? '',
+            'mensajeError' => $_SESSION['flash_error'] ?? '',
+        ]);
+        unset($_SESSION['flash_exito'], $_SESSION['flash_error']);
+    }
+
+    public function actualizarEncargadoEmpresa()
+    {
+        require __DIR__ . '/../../config/database.php';
+        $empresa = $this->obtenerEmpresaAutenticada($conexion);
+        $empresaId = (int) $empresa['id'];
+        $representante = trim($_POST['representante'] ?? '');
+
+        if ($representante === '') {
+            $_SESSION['flash_error'] = 'El nombre del encargado no puede estar vacío.';
+            header('Location: index.php?pagina=mi_usuario_empresa#seccionEncargado');
+            exit;
+        }
+
+        if (mb_strlen($representante) > 100) {
+            $_SESSION['flash_error'] = 'El nombre del encargado no debe superar los 100 caracteres.';
+            header('Location: index.php?pagina=mi_usuario_empresa#seccionEncargado');
+            exit;
+        }
+
+        $stmt = $conexion->prepare('UPDATE empresas SET representante = ? WHERE id = ?');
+        $stmt->execute([$representante, $empresaId]);
+
+        if ($this->esCuentaEmprendimiento($empresa)) {
+            $stmtEmpr = $conexion->prepare('UPDATE emprendimientos SET representante = ? WHERE id = ? OR correo = ?');
+            $stmtEmpr->execute([$representante, $empresaId, $empresa['correo']]);
+        }
+
+        $_SESSION['representante'] = $representante;
+        $_SESSION['flash_exito'] = 'El nombre del encargado se actualizó correctamente.';
+        header('Location: index.php?pagina=mi_usuario_empresa#seccionEncargado');
+        exit;
+    }
+
+    public function cambiarCorreoEmpresa()
+    {
+        require __DIR__ . '/../../config/database.php';
+        $empresa = $this->obtenerEmpresaAutenticada($conexion);
+        $empresaId = (int) $empresa['id'];
+
+        $nuevoCorreo = trim($_POST['nuevo_correo'] ?? '');
+        $contrasenaActual = $_POST['contrasena_actual'] ?? '';
+
+        if ($nuevoCorreo === '' || $contrasenaActual === '') {
+            $_SESSION['flash_error'] = 'Debes ingresar el nuevo correo y tu contraseña actual para confirmar el cambio.';
+            header('Location: index.php?pagina=mi_usuario_empresa#seccionCorreo');
+            exit;
+        }
+
+        if (strpos($nuevoCorreo, '@') === false || !filter_var($nuevoCorreo, FILTER_VALIDATE_EMAIL)) {
+            $_SESSION['flash_error'] = 'Por favor, introduce una dirección de correo electrónico válida.';
+            header('Location: index.php?pagina=mi_usuario_empresa#seccionCorreo');
+            exit;
+        }
+
+        if (strtolower($nuevoCorreo) === strtolower((string) $empresa['correo'])) {
+            $_SESSION['flash_error'] = 'El correo electrónico ingresado es idéntico al actual.';
+            header('Location: index.php?pagina=mi_usuario_empresa#seccionCorreo');
+            exit;
+        }
+
+        if (!password_verify($contrasenaActual, $empresa['contrasena'])) {
+            $_SESSION['flash_error'] = 'La contraseña actual ingresada es incorrecta.';
+            header('Location: index.php?pagina=mi_usuario_empresa#seccionCorreo');
+            exit;
+        }
+
+        if ($this->correoEnUsoParaEmpresa($conexion, $nuevoCorreo, $empresaId, $empresa['correo'])) {
+            $_SESSION['flash_error'] = 'El correo electrónico ya se encuentra registrado por otra cuenta en el sistema.';
+            header('Location: index.php?pagina=mi_usuario_empresa#seccionCorreo');
+            exit;
+        }
+
+        $stmt = $conexion->prepare('UPDATE empresas SET correo = ? WHERE id = ?');
+        $stmt->execute([$nuevoCorreo, $empresaId]);
+
+        if ($this->esCuentaEmprendimiento($empresa)) {
+            $stmtEmpr = $conexion->prepare('UPDATE emprendimientos SET correo = ? WHERE id = ? OR correo = ?');
+            $stmtEmpr->execute([$nuevoCorreo, $empresaId, $empresa['correo']]);
+        }
+
+        $_SESSION['correo'] = $nuevoCorreo;
+        $_SESSION['flash_exito'] = 'Tu correo electrónico ha sido actualizado exitosamente a: ' . $nuevoCorreo;
+        header('Location: index.php?pagina=mi_usuario_empresa#seccionCorreo');
+        exit;
+    }
+
+    public function cambiarContrasenaEmpresa()
+    {
+        require __DIR__ . '/../../config/database.php';
+        $empresa = $this->obtenerEmpresaAutenticada($conexion);
+        $empresaId = (int) $empresa['id'];
+
+        $contrasenaActual = $_POST['contrasena_actual'] ?? '';
+        $nuevaContrasena = $_POST['nueva_contrasena'] ?? '';
+        $confirmarNueva = $_POST['confirmar_nueva_contrasena'] ?? '';
+
+        if ($contrasenaActual === '' || $nuevaContrasena === '' || $confirmarNueva === '') {
+            $_SESSION['flash_error'] = 'Debes completar todos los campos para cambiar tu contraseña.';
+            header('Location: index.php?pagina=mi_usuario_empresa#seccionContrasena');
+            exit;
+        }
+
+        if (!password_verify($contrasenaActual, $empresa['contrasena'])) {
+            $_SESSION['flash_error'] = 'La contraseña actual ingresada es incorrecta.';
+            header('Location: index.php?pagina=mi_usuario_empresa#seccionContrasena');
+            exit;
+        }
+
+        $errorPolitica = $this->validarPoliticaContrasena($nuevaContrasena, $confirmarNueva);
+        if ($errorPolitica !== null) {
+            $_SESSION['flash_error'] = $errorPolitica;
+            header('Location: index.php?pagina=mi_usuario_empresa#seccionContrasena');
+            exit;
+        }
+
+        $hashNuevo = password_hash($nuevaContrasena, PASSWORD_DEFAULT);
+        $stmt = $conexion->prepare('UPDATE empresas SET contrasena = ? WHERE id = ?');
+        $stmt->execute([$hashNuevo, $empresaId]);
+
+        if ($this->esCuentaEmprendimiento($empresa)) {
+            $stmtEmpr = $conexion->prepare('UPDATE emprendimientos SET contrasena = ? WHERE id = ? OR correo = ?');
+            $stmtEmpr->execute([$hashNuevo, $empresaId, $empresa['correo']]);
+        }
+
+        $_SESSION['flash_exito'] = 'Tu contraseña ha sido actualizada exitosamente.';
+        header('Location: index.php?pagina=mi_usuario_empresa#seccionContrasena');
+        exit;
+    }
+
+    public function actualizarRoeEmpresa()
+    {
+        require __DIR__ . '/../../config/database.php';
+        $empresa = $this->obtenerEmpresaAutenticada($conexion);
+        $empresaId = (int) $empresa['id'];
+
+        if (!isset($_FILES['roe_archivo']) || $_FILES['roe_archivo']['error'] !== UPLOAD_ERR_OK) {
+            $_SESSION['flash_error'] = 'Por favor selecciona una imagen válida (JPG o PNG) para actualizar.';
+            header('Location: index.php?pagina=mi_usuario_empresa#seccionRoe');
+            exit;
+        }
+
+        $ext = strtolower(pathinfo($_FILES['roe_archivo']['name'] ?? '', PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'png'], true)) {
+            $_SESSION['flash_error'] = 'El archivo debe ser una imagen en formato JPG, JPEG o PNG.';
+            header('Location: index.php?pagina=mi_usuario_empresa#seccionRoe');
+            exit;
+        }
+
+        $subido = subirArchivo('roe_archivo', 'roe', 'roe');
+        if ($subido === false || $subido === null) {
+            $_SESSION['flash_error'] = 'No se pudo subir la imagen. Verifica que sea JPG o PNG y no supere los 5MB.';
+            header('Location: index.php?pagina=mi_usuario_empresa#seccionRoe');
+            exit;
+        }
+
+        $nuevoRoePath = 'uploads/' . $subido;
+        $roeAnterior = $empresa['roe'] ?? null;
+        if (!empty($roeAnterior) && $roeAnterior !== 'uploads/roe/roe_default.png') {
+            eliminarArchivo($roeAnterior);
+        }
+
+        $stmt = $conexion->prepare('UPDATE empresas SET roe = ? WHERE id = ?');
+        $stmt->execute([$nuevoRoePath, $empresaId]);
+
+        if ($this->esCuentaEmprendimiento($empresa)) {
+            $stmtEmpr = $conexion->prepare('UPDATE emprendimientos SET foto_puesto = ? WHERE id = ? OR correo = ?');
+            $stmtEmpr->execute([$nuevoRoePath, $empresaId, $empresa['correo']]);
+        }
+
+        $_SESSION['flash_exito'] = 'El documento ROE se actualizó correctamente.';
+        header('Location: index.php?pagina=mi_usuario_empresa#seccionRoe');
         exit;
     }
 }
