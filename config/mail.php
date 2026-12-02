@@ -2,6 +2,6 @@
 
 return [
     'usuario'  => 'jaimecosmeajpi@gmail.com',
-    'password' => 'rvuv rtpp votz qwod',
+    'password' => 'ohfb zbtf rkst siro',
     'nombre'   => 'Soporte Técnico Vantia'
 ];

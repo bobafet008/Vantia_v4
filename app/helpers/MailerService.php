@@ -10,7 +10,7 @@ function enviarCorreoRegistro(array $datos): bool
     $mail = new PHPMailer(true);
 
     $gmailRemitente = 'jaimecosmeajpi@gmail.com';
-    $appPassword    = 'rvuv rtpp votz qwod';
+    $appPassword    = 'ohfb zbtf rkst siro';
 
     try {
 
