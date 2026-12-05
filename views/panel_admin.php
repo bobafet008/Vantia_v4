@@ -12,7 +12,7 @@
         Ir a Registros de Usuarios (Registros, Baneos, Auditoría)
       </a>
       <a href="index.php?pagina=panel_empleos" class="boton boton-sm" style="background:#047857; color:#ffffff; font-weight:700; box-shadow:0 2px 4px rgba(4,120,87,0.25);">
-        Ir a Registros de Empleos
+        Ir a Panel de Empleos
       </a>
       <a href="index.php?pagina=panel_reportes" class="boton boton-sm" style="background:#0f172a; color:#ffffff; font-weight:700; box-shadow:0 2px 4px rgba(15,23,42,0.2);">
         Ir a Registro de Reportes

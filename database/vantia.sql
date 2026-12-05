@@ -242,6 +242,25 @@ CREATE TABLE IF NOT EXISTS mensajes_soporte (
     CONSTRAINT fk_soporte_emprendimiento FOREIGN KEY (emprendimiento_id) REFERENCES emprendimientos(id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE IF NOT EXISTS cuentas_eliminadas_pendientes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    entidad_tipo ENUM('empresa', 'emprendimiento', 'menor', 'mayor') NOT NULL,
+    entidad_id INT NOT NULL,
+    tabla_origen VARCHAR(30) NOT NULL,
+    nombre VARCHAR(120) NOT NULL,
+    correo VARCHAR(120) DEFAULT NULL,
+    telefono VARCHAR(30) DEFAULT NULL,
+    admin_id INT DEFAULT NULL,
+    motivo VARCHAR(255) DEFAULT NULL,
+    fecha_eliminacion_programada DATETIME NOT NULL,
+    registrado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uniq_entidad (tabla_origen, entidad_id),
+    INDEX (fecha_eliminacion_programada),
+    INDEX (entidad_tipo),
+    INDEX (admin_id),
+    CONSTRAINT fk_cuentas_elim_admin FOREIGN KEY (admin_id) REFERENCES usuarios_admin(id) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 CREATE TABLE IF NOT EXISTS registros_admin (
     id INT AUTO_INCREMENT PRIMARY KEY,
     admin_id INT DEFAULT NULL,
@@ -250,6 +269,8 @@ CREATE TABLE IF NOT EXISTS registros_admin (
     empresa_id INT DEFAULT NULL,
     emprendimiento_id INT DEFAULT NULL,
     mensaje_soporte_id INT DEFAULT NULL,
+    empleo_eliminado_id INT DEFAULT NULL,
+    cuenta_eliminada_id INT DEFAULT NULL,
     tipo_evento ENUM('reporte', 'baneo', 'desbaneo', 'nuevo_usuario', 'bloqueo_correo', 'verificacion', 'accion_admin', 'soporte') NOT NULL,
     titulo VARCHAR(50) NOT NULL,
     descripcion VARCHAR(80) NOT NULL,
@@ -262,6 +283,8 @@ CREATE TABLE IF NOT EXISTS registros_admin (
     INDEX (empresa_id),
     INDEX (emprendimiento_id),
     INDEX (mensaje_soporte_id),
+    INDEX (empleo_eliminado_id),
+    INDEX (cuenta_eliminada_id),
     INDEX (tipo_evento),
     INDEX (fecha_registro),
     CONSTRAINT fk_registros_admin_admin FOREIGN KEY (admin_id) REFERENCES usuarios_admin(id) ON DELETE SET NULL ON UPDATE CASCADE,
@@ -269,5 +292,7 @@ CREATE TABLE IF NOT EXISTS registros_admin (
     CONSTRAINT fk_registros_admin_usuario_men FOREIGN KEY (usuario_men_id) REFERENCES usuarios_men(id) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_registros_admin_empresa FOREIGN KEY (empresa_id) REFERENCES empresas(id) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_registros_admin_emprendimiento FOREIGN KEY (emprendimiento_id) REFERENCES emprendimientos(id) ON DELETE SET NULL ON UPDATE CASCADE,
-    CONSTRAINT fk_registros_admin_soporte FOREIGN KEY (mensaje_soporte_id) REFERENCES mensajes_soporte(id) ON DELETE SET NULL ON UPDATE CASCADE
+    CONSTRAINT fk_registros_admin_soporte FOREIGN KEY (mensaje_soporte_id) REFERENCES mensajes_soporte(id) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_registros_admin_empleo_eliminado FOREIGN KEY (empleo_eliminado_id) REFERENCES empleos_eliminados(id) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_registros_admin_cuenta_eliminada FOREIGN KEY (cuenta_eliminada_id) REFERENCES cuentas_eliminadas_pendientes(id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

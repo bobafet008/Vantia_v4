@@ -2,8 +2,8 @@
 
 <section class="pagina-cabecera">
   <div class="contenedor">
-    <span class="etiqueta">REGISTROS DE EMPLEOS</span>
-    <h1>Registros de Empleos</h1>
+    <span class="etiqueta">PANEL DE EMPLEOS</span>
+    <h1>Panel de Empleos</h1>
     <p>Listado completo de todas las vacantes publicadas por empresas y emprendimientos, incluyendo empleos activos y desactivos.</p>
 
     <div style="margin-top:1rem; display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">

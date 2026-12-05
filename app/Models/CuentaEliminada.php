@@ -142,6 +142,14 @@ class CuentaEliminada
         ]);
 
         $this->actualizarEstadoBaneo($tablaOrigen, (int) $entidadId, 1, 'Cuenta programada para eliminación definitiva en 30 días.');
+
+        $idPendiente = (int) $this->conexion->lastInsertId();
+        if ($idPendiente <= 0) {
+            $stmtId = $this->conexion->prepare('SELECT id FROM cuentas_eliminadas_pendientes WHERE tabla_origen = ? AND entidad_id = ? LIMIT 1');
+            $stmtId->execute([$tablaOrigen, (int) $entidadId]);
+            $idPendiente = (int) $stmtId->fetchColumn();
+        }
+        return $idPendiente > 0 ? $idPendiente : null;
     }
 
     public function obtenerPendientes()

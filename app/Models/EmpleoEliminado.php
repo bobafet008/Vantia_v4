@@ -53,7 +53,7 @@ class EmpleoEliminado
                 )';
 
         $stmt = $this->conexion->prepare($sql);
-        return $stmt->execute([
+        $ok = $stmt->execute([
             'empleo_id'           => (int) $datos['id'],
             'empresa_id'          => (int) $datos['empresa_id'],
             'emprendimiento_id'   => !empty($datos['emprendimiento_id']) ? (int) $datos['emprendimiento_id'] : null,
@@ -71,6 +71,13 @@ class EmpleoEliminado
             'total_postulaciones' => (int) ($datos['total_postulaciones'] ?? 0),
             'fecha_creacion'      => $datos['registrado'] ?? null,
         ]);
+
+        if (!$ok) {
+            return false;
+        }
+
+        $idInsertado = (int) $this->conexion->lastInsertId();
+        return $idInsertado > 0 ? $idInsertado : true;
     }
 
     public function obtenerTodos()

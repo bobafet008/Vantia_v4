@@ -1,12 +1,4 @@
--- Triggers y Eventos Programados para Desbaneos por Fecha y Eliminación de Cuentas (30 días)
--- Base de datos: BS_VANTIA
-
 DELIMITER $$
-
--- ============================================================================
--- 1. TRIGGERS DE DESBANEO AUTOMÁTICO POR FECHA (BEFORE UPDATE)
--- ============================================================================
-DROP TRIGGER IF EXISTS trg_usuarios_men_desbaneo_auto$$
 CREATE TRIGGER trg_usuarios_men_desbaneo_auto
 BEFORE UPDATE ON usuarios_men
 FOR EACH ROW
@@ -45,7 +37,6 @@ BEGIN
     END IF;
 END$$
 
-DROP TRIGGER IF EXISTS trg_emprendimientos_desbaneo_auto$$
 CREATE TRIGGER trg_emprendimientos_desbaneo_auto
 BEFORE UPDATE ON emprendimientos
 FOR EACH ROW
@@ -58,10 +49,6 @@ BEGIN
     END IF;
 END$$
 
--- ============================================================================
--- 2. TRIGGERS DE AUDITORÍA DE DESBANEO POR FECHA (AFTER UPDATE)
--- ============================================================================
-DROP TRIGGER IF EXISTS trg_usuarios_men_log_desbaneo$$
 CREATE TRIGGER trg_usuarios_men_log_desbaneo
 AFTER UPDATE ON usuarios_men
 FOR EACH ROW
@@ -78,7 +65,6 @@ BEGIN
     END IF;
 END$$
 
-DROP TRIGGER IF EXISTS trg_usuarios_may_log_desbaneo$$
 CREATE TRIGGER trg_usuarios_may_log_desbaneo
 AFTER UPDATE ON usuarios_may
 FOR EACH ROW
@@ -95,7 +81,6 @@ BEGIN
     END IF;
 END$$
 
-DROP TRIGGER IF EXISTS trg_empresas_log_desbaneo$$
 CREATE TRIGGER trg_empresas_log_desbaneo
 AFTER UPDATE ON empresas
 FOR EACH ROW
@@ -113,7 +98,6 @@ BEGIN
     END IF;
 END$$
 
-DROP TRIGGER IF EXISTS trg_emprendimientos_log_desbaneo$$
 CREATE TRIGGER trg_emprendimientos_log_desbaneo
 AFTER UPDATE ON emprendimientos
 FOR EACH ROW
@@ -130,10 +114,6 @@ BEGIN
     END IF;
 END$$
 
--- ============================================================================
--- 3. TRIGGERS DE ELIMINACIÓN PROGRAMADA POR FECHA (30 DÍAS)
--- ============================================================================
-DROP TRIGGER IF EXISTS trg_cuentas_elim_fecha_default$$
 CREATE TRIGGER trg_cuentas_elim_fecha_default
 BEFORE INSERT ON cuentas_eliminadas_pendientes
 FOR EACH ROW
@@ -143,7 +123,6 @@ BEGIN
     END IF;
 END$$
 
-DROP TRIGGER IF EXISTS trg_cuentas_elim_bloquear_cuenta$$
 CREATE TRIGGER trg_cuentas_elim_bloquear_cuenta
 AFTER INSERT ON cuentas_eliminadas_pendientes
 FOR EACH ROW
@@ -170,7 +149,6 @@ BEGIN
     END IF;
 END$$
 
-DROP TRIGGER IF EXISTS trg_cuentas_elim_log_delete$$
 CREATE TRIGGER trg_cuentas_elim_log_delete
 AFTER DELETE ON cuentas_eliminadas_pendientes
 FOR EACH ROW
@@ -187,9 +165,6 @@ BEGIN
     END IF;
 END$$
 
--- ============================================================================
--- 4. EVENTOS PROGRAMADOS PARA EJECUTAR POR FECHA Y DISPARAR LOS TRIGGERS
--- ============================================================================
 DROP EVENT IF EXISTS evt_desbaneo_por_fecha$$
 CREATE EVENT evt_desbaneo_por_fecha
 ON SCHEDULE EVERY 1 MINUTE

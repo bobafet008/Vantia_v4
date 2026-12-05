@@ -22,6 +22,7 @@ return [
     'panel_admin' => ['HomeController', 'panelAdmin'],
     'panel_registros' => ['HomeController', 'panelRegistros'],
     'panel_empleos' => ['HomeController', 'panelEmpleos'],
+    'panel_baneos' => ['HomeController', 'panelBaneos'],
     'alternar_empleo_admin' => ['HomeController', 'alternarEmpleoAdmin'],
     'panel_reportes' => ['HomeController', 'panelReportes'],
     'pdf_reporte_diario' => ['HomeController', 'pdfReporteDiario'],

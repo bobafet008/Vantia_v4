@@ -402,7 +402,23 @@ class HomeController
 
             if ($empleoEliminado) {
                 $modeloEliminado = new EmpleoEliminado($conexion);
-                $modeloEliminado->registrar($empleoEliminado);
+                $empleoEliminadoId = $modeloEliminado->registrar($empleoEliminado);
+
+                require_once __DIR__ . '/../Models/RegistroAdmin.php';
+                $modeloRegistro = new RegistroAdmin($conexion);
+                $modeloRegistro->registrar(
+                    null,
+                    'accion_admin',
+                    'Eliminación de Vacante',
+                    'Vacante eliminada: ' . ($empleoEliminado['titulo'] ?? 'Sin título'),
+                    $empleoEliminado['empresa_correo'] ?? $empleoEliminado['empresa_nombre'] ?? null,
+                    null,
+                    [
+                        'empresa_id'          => $empleoEliminado['empresa_id'] ?? null,
+                        'emprendimiento_id'   => $empleoEliminado['emprendimiento_id'] ?? null,
+                        'empleo_eliminado_id' => is_int($empleoEliminadoId) ? $empleoEliminadoId : null,
+                    ]
+                );
             }
 
             $stmt = $conexion->prepare('DELETE FROM empleos WHERE id = ? AND empresa_id = ?');
@@ -784,7 +800,7 @@ class HomeController
     public function panelEmpleos()
     {
         if (empty($_SESSION['usuario_id']) || ($_SESSION['tipo'] ?? '') !== 'admin') {
-            accesoDenegado('Este panel es de uso exclusivo para Administradores de la plataforma Vantia. Tu cuenta actual no cuenta con privilegios administrativos.', 'Registros de Empleos');
+            accesoDenegado('Este panel es de uso exclusivo para Administradores de la plataforma Vantia. Tu cuenta actual no cuenta con privilegios administrativos.', 'Panel de Empleos');
         }
 
         require __DIR__ . '/../../config/database.php';
@@ -840,7 +856,7 @@ class HomeController
     public function alternarEmpleoAdmin()
     {
         if (empty($_SESSION['usuario_id']) || ($_SESSION['tipo'] ?? '') !== 'admin') {
-            accesoDenegado('Acción reservada exclusivamente para el Administrador del sistema.', 'Registros de Empleos');
+            accesoDenegado('Acción reservada exclusivamente para el Administrador del sistema.', 'Panel de Empleos');
         }
 
         $empleoId = (int) ($_POST['empleo_id'] ?? 0);
@@ -1142,7 +1158,7 @@ class HomeController
             $afectadoTxt = !empty($emprInfo['correo']) ? $emprInfo['correo'] : $nombreCuenta;
 
             $modeloEliminadas = new CuentaEliminada($conexion);
-            $modeloEliminadas->programar(
+            $cuentaEliminadaId = $modeloEliminadas->programar(
                 'emprendimiento',
                 $id,
                 'emprendimientos',
@@ -1159,7 +1175,12 @@ class HomeController
                     'accion_admin',
                     'Eliminación de Emprendimiento',
                     "Emprendimiento ID $id programado para eliminación en 30 días",
-                    $afectadoTxt
+                    $afectadoTxt,
+                    null,
+                    [
+                        'emprendimiento_id'   => $id,
+                        'cuenta_eliminada_id' => $cuentaEliminadaId,
+                    ]
                 );
             } catch (Exception $e) {}
 
@@ -1190,7 +1211,7 @@ class HomeController
             $afectadoTxt = !empty($empInfo['correo']) ? $empInfo['correo'] : $nombreCuenta;
 
             $modeloEliminadas = new CuentaEliminada($conexion);
-            $modeloEliminadas->programar(
+            $cuentaEliminadaId = $modeloEliminadas->programar(
                 'empresa',
                 $empresaId,
                 'empresas',
@@ -1207,7 +1228,12 @@ class HomeController
                     'accion_admin',
                     'Eliminación de Empresa',
                     "Empresa ID $empresaId programada para eliminación en 30 días",
-                    $afectadoTxt
+                    $afectadoTxt,
+                    null,
+                    [
+                        'empresa_id'          => $empresaId,
+                        'cuenta_eliminada_id' => $cuentaEliminadaId,
+                    ]
                 );
             } catch (Exception $e) {}
 
@@ -1242,7 +1268,7 @@ class HomeController
                 $nombreCuenta = $usrInfo['nombre'] ?? "Usuario Menor #$usuarioId";
                 $afectadoTxt = !empty($usrInfo['correo']) ? $usrInfo['correo'] : $nombreCuenta;
 
-                $modeloEliminadas->programar(
+                $cuentaEliminadaId = $modeloEliminadas->programar(
                     'menor',
                     $usuarioId,
                     'usuarios_men',
@@ -1259,7 +1285,12 @@ class HomeController
                         'accion_admin',
                         'Eliminación de Usuario Menor',
                         "Usuario menor ID $usuarioId programado para eliminación en 30 días",
-                        $afectadoTxt
+                        $afectadoTxt,
+                        null,
+                        [
+                            'usuario_men_id'      => $usuarioId,
+                            'cuenta_eliminada_id' => $cuentaEliminadaId,
+                        ]
                     );
                 } catch (Exception $e) {}
 
@@ -1274,7 +1305,7 @@ class HomeController
                     $nombreCuenta = $usrInfo['nombre'] ?? "Usuario Mayor #$usuarioId";
                     $afectadoTxt = !empty($usrInfo['correo']) ? $usrInfo['correo'] : $nombreCuenta;
 
-                    $modeloEliminadas->programar(
+                    $cuentaEliminadaId = $modeloEliminadas->programar(
                         'mayor',
                         $usuarioId,
                         'usuarios_may',
@@ -1291,7 +1322,12 @@ class HomeController
                             'accion_admin',
                             'Eliminación de Usuario Mayor',
                             "Usuario mayor ID $usuarioId programado para eliminación en 30 días",
-                            $afectadoTxt
+                            $afectadoTxt,
+                            null,
+                            [
+                                'usuario_may_id'      => $usuarioId,
+                                'cuenta_eliminada_id' => $cuentaEliminadaId,
+                            ]
                         );
                     } catch (Exception $e) {}
 
@@ -1524,6 +1560,49 @@ class HomeController
             header('Location: index.php?pagina=panel_admin');
         }
         exit;
+    }
+
+    public function panelBaneos()
+    {
+        if (empty($_SESSION['usuario_id']) || ($_SESSION['tipo'] ?? '') !== 'admin') {
+            accesoDenegado('Este panel es de uso exclusivo para Administradores de la plataforma Vantia. Tu cuenta actual no cuenta con privilegios administrativos.', 'Registro de Baneos');
+        }
+
+        require __DIR__ . '/../../config/database.php';
+        require_once __DIR__ . '/../Models/RegistroAdmin.php';
+
+        $modeloRegistro = new RegistroAdmin($conexion);
+        $historialBaneos = $modeloRegistro->obtenerHistorialBaneos(300);
+
+        $totalBaneos = 0;
+        $totalDesbaneos = 0;
+        foreach ($historialBaneos as $ev) {
+            if (($ev['tipo_evento'] ?? '') === 'desbaneo') {
+                $totalDesbaneos++;
+            } else {
+                $totalBaneos++;
+            }
+        }
+
+        $totalBaneosActivos = (int) $conexion->query("
+            SELECT (
+                (SELECT COUNT(*) FROM usuarios_men WHERE baneado = 1) +
+                (SELECT COUNT(*) FROM usuarios_may WHERE baneado = 1) +
+                (SELECT COUNT(*) FROM empresas WHERE baneado = 1 AND tipo_cuenta != 'emprendimiento') +
+                (SELECT COUNT(*) FROM emprendimientos WHERE baneado = 1)
+            )
+        ")->fetchColumn();
+
+        vista('panel_baneos', [
+            'historialBaneos'    => $historialBaneos,
+            'totalEventos'       => count($historialBaneos),
+            'totalBaneos'        => $totalBaneos,
+            'totalDesbaneos'     => $totalDesbaneos,
+            'totalBaneosActivos' => $totalBaneosActivos,
+            'exito'              => $_SESSION['admin_exito'] ?? '',
+            'error'              => $_SESSION['admin_error'] ?? '',
+        ]);
+        unset($_SESSION['admin_exito'], $_SESSION['admin_error']);
     }
 
     public function panelEmpleado()
